@@ -1,0 +1,45 @@
+import type { Metadata } from 'next'
+import { redirect } from 'next/navigation'
+
+import { SettingsForm } from '@/components/settings-form'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { createClient } from '@/lib/supabase/server'
+
+export const metadata: Metadata = {
+  title: 'Settings',
+}
+
+export default async function SettingsPage() {
+  const supabase = await createClient()
+
+  // Authorize from the server-verified identity, not from client state.
+  const { data: claimsData, error: claimsError } = await supabase.auth.getClaims()
+  const userId = claimsData?.claims?.sub
+  if (claimsError || !userId) {
+    redirect('/auth/login?next=/settings')
+  }
+
+  const { data: profile, error } = await supabase
+    .from('profiles')
+    .select('email, display_name')
+    .eq('id', userId)
+    .single()
+
+  if (error || !profile) {
+    throw new Error('Could not load your profile.')
+  }
+
+  return (
+    <main className="flex flex-1 items-start justify-center p-6 md:p-10">
+      <Card className="w-full max-w-sm">
+        <CardHeader>
+          <CardTitle className="text-lg font-medium tracking-normal">Settings</CardTitle>
+          <CardDescription>Manage your profile</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <SettingsForm email={profile.email} displayName={profile.display_name ?? ''} />
+        </CardContent>
+      </Card>
+    </main>
+  )
+}
