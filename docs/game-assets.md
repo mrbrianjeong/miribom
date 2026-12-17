@@ -12,6 +12,7 @@
 | `public/game/guides/{id}-faces.webp` 5개 | 표정 4종 | 같은 시트의 Expressions 줄 |
 | `public/game/guides/{id}-poses.webp` 5개 | 동작 포즈 3종 | 같은 시트의 Gesture / Action Poses 줄 |
 | `public/game/guides/walk.webp` | 걷기 3프레임 | `05_interactions/movement_sheet.png`의 Walk Cycle |
+| `public/game/travel/` 6개 | 이동 연출 프레임(걷기, 계단, 사다리, 엘리베이터, 배, 종이비행기) | `05_interactions/movement_sheet.png`의 A~F 미니 장면 |
 | `public/game/tarot/major-00`~`21.webp`, `back.webp` | 메이저 아르카나 22장과 뒷면 | `06_taro_card/taro_05.png`(11~21), `taro_06.png`(0~10) |
 | `public/game/sprites/` 12개 | 솜이(`sheep`), 오행 보석 5종, 나무, 분수, 가로등, 망원경, 책장, 화분 | `sprites/*.png`를 256px 이하 webp로 변환 |
 
@@ -26,6 +27,10 @@
 - 풀이 카드 10장에 한 장씩 붙입니다(`CARD_TAROT`): 사주 원국은 The Magician, 대운은 Wheel of Fortune, 재물은 The Empress, 직업은 The Emperor, 연애는 The Lovers, 관계는 The High Priestess, 월운은 The Hermit, 자기계발은 The Fool, 세운은 The Chariot, 띠는 Strength.
 - 나머지 12장은 건물의 카드를 모두 모으면 건물당 2장씩 열립니다(`BUILDING_TAROT`). 도감은 장식이며 풀이 값에는 영향이 없습니다.
 
+## 움직임
+
+모두 CSS 애니메이션이며 `prefers-reduced-motion`에서는 꺼집니다. 지도에는 떨어지는 벚꽃, 반짝임, 날아가는 종이비행기, 건물 옆 안내자 아바타의 둥실거림, 줍기 놀이용 종이배 3개가 있습니다(종이배는 꾸미기용이며 저장하지 않음). 건물을 누르면 걷는 아바타와 함께 이동 장면(계단, 사다리, 엘리베이터, 배, 종이비행기)이 약 1.3초 나온 뒤 대화창이 열립니다. 건물 안 그림은 천천히 확대되며 반짝이고, 받은 카드와 타로 도감의 그림은 뒤집히며 나타납니다. 종이배와 종이비행기는 그림 파일이 아니라 `map-motion.tsx`의 SVG입니다.
+
 ## 한계
 
 - 원본이 시트에 합쳐진 렌더링이라 해상도가 낮습니다(타로 약 186x266px, 표정과 걷기는 더 작습니다). 작은 크기로만 보여 줍니다.
@@ -34,4 +39,4 @@
 
 ## 쓰지 않은 것
 
-`models/` GLB(3D 시험판은 `c300da6` 커밋에 있고 최종 상태에는 없음), `ui/` SVG, `textures/`, 항구 실내와 `town_concept`, `04_ui/ui_kit.png`의 그림 요소(색과 테두리 스타일만 CSS로 따라 했습니다), 이동 시트의 계단, 사다리, 엘리베이터, 배, 종이비행기 장면, 소아르카나 타로 시트 4종(`taro_01`~`04`).
+`models/` GLB(3D 시험판은 `c300da6` 커밋에 있고 최종 상태에는 없음), `ui/` SVG, `textures/`, `04_ui/ui_kit.png`의 그림 요소(색과 테두리 스타일만 CSS로 따라 했습니다), 이동 시트의 G 장면(종이배 줍기), 소아르카나 타로 시트 4종(`taro_01`~`04`), 항구 실내 그림, `town_concept`.

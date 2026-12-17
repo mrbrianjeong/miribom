@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ListIcon, LockIcon, PencilLineIcon } from "lucide-react";
+import { ListIcon, LockIcon, PencilLineIcon, SparklesIcon } from "lucide-react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -62,12 +62,29 @@ export function BuildingRoom({
   return (
     <div className="flex flex-col gap-4">
       {ROOM_ART[building.id] && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={ROOM_ART[building.id]!.src}
-          alt={ROOM_ART[building.id]!.alt}
-          className="aspect-[1000/394] w-full rounded-xl object-cover ring-2 ring-village-gold/70"
-        />
+        <div className="relative aspect-[1000/394] w-full overflow-hidden rounded-xl ring-2 ring-village-gold/70">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={ROOM_ART[building.id]!.src}
+            alt={ROOM_ART[building.id]!.alt}
+            className="size-full origin-center object-cover motion-safe:animate-[village-kenburns_14s_ease-in-out_infinite_alternate]"
+          />
+          <div aria-hidden className="pointer-events-none absolute inset-0 motion-reduce:hidden">
+            {[
+              [14, 22, 0],
+              [38, 60, 0.8],
+              [63, 28, 1.6],
+              [82, 55, 0.4],
+              [90, 18, 1.2],
+            ].map(([x, y, d]) => (
+              <SparklesIcon
+                key={`${x}-${y}`}
+                style={{ left: `${x}%`, top: `${y}%`, animation: `village-twinkle 2.4s ease-in-out ${d}s infinite` }}
+                className="absolute size-4 text-amber-200 drop-shadow-[0_0_4px_rgba(255,220,120,0.9)]"
+              />
+            ))}
+          </div>
+        </div>
       )}
       <DialogHeader className="flex-row items-center gap-3 pr-8">
         {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -34,7 +34,11 @@ export function TarotAlbum({ unlocked, disabled }: TarotAlbumProps) {
           {MAJOR_ARCANA.map((card, no) => {
             const open = !disabled && unlocked.has(no);
             return (
-              <li key={card.en} className="flex flex-col items-center gap-1">
+              <li
+                key={card.en}
+                style={{ animationDelay: `${no * 35}ms` }}
+                className="flex flex-col items-center gap-1 motion-safe:animate-[village-reveal_0.6s_ease-out_backwards]"
+              >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={open ? tarotSrc(no) : `${TAROT_BASE}/back.webp`}
