@@ -2,10 +2,13 @@ import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 
 import { FortuneResultView } from '@/components/fortune/fortune-result-view'
-import type { FortuneResultState } from '@/components/fortune/types'
-import { calculateFortune } from '@/lib/fortune/calculate'
-import { loadSelfInput } from '@/lib/fortune/self-input'
+import { FortuneVillage } from '@/components/village/fortune-village'
+import { historyOf, loadSelfFortune } from '@/lib/fortune/self-history'
+import { loadCredits } from '@/lib/premium/credits'
 import { createClient } from '@/lib/supabase/server'
+
+// The premium reading calls an LLM from a server action on this page.
+export const maxDuration = 90
 
 export const metadata: Metadata = {
   title: '2027 신년 운세 결과',
@@ -13,7 +16,8 @@ export const metadata: Metadata = {
 
 /**
  * The signed-in user's own result, recomputed from the saved input (the engine
- * is deterministic). Acquaintance results are shown on /fortune and never reach here.
+ * is deterministic) and shown as the village. Acquaintance results are shown on
+ * /fortune and never reach here.
  */
 export default async function FortuneResultPage() {
   const supabase = await createClient()
@@ -23,15 +27,25 @@ export default async function FortuneResultPage() {
     redirect('/auth/login?next=/fortune/result')
   }
 
-  const input = await loadSelfInput(supabase, userId)
-  if (!input) {
+  const snapshot = await loadSelfFortune(supabase, userId)
+  if (!snapshot) {
     redirect('/fortune')
   }
 
-  const calculation = calculateFortune(input)
-  const state: FortuneResultState = calculation.ok
-    ? { status: 'ready', result: calculation.result, save: 'saved' }
-    : { status: 'calc-failed', reason: calculation.error }
+  if (!snapshot.calculation.ok) {
+    return <FortuneResultView state={{ status: 'calc-failed', reason: snapshot.calculation.error }} />
+  }
 
-  return <FortuneResultView state={state} />
+  const credits = await loadCredits(supabase)
+
+  return (
+    <FortuneVillage
+      access="ready"
+      result={snapshot.calculation.result}
+      save="saved"
+      storageKey="self"
+      history={historyOf(snapshot)}
+      premium={{ source: { kind: 'saved' }, credits }}
+    />
+  )
 }
