@@ -50,6 +50,40 @@ export type MissionProps = {
   onFail: () => void;
   /** Leave the mission without a result. */
   onExit: () => void;
+  /**
+   * Unified input (keyboard, pointer, buttons, tilt). Subscribe in an effect and
+   * read `held` / `tilt` inside your frame loop. Provided by the shell.
+   */
+  input: ActionSource;
+  /** The player replaced mashing with press-and-hold. Missions need no change: `mash` ticks keep coming. */
+  holdInsteadOfMash: boolean;
+};
+
+/**
+ * Input source handed to missions. Events follow these rules:
+ * - `act` press/release mirror Space/Enter/click/the big button. Arrow keys give left/right/up/down.
+ * - `mash` is a tick: one press immediately followed by a release per act press.
+ *   With "hold instead of mash" on, holding act emits ticks at ~7/s, so one rule serves both.
+ * - `hold` press fires after the act has been held HOLD_MS; its release fires with the act release.
+ * - `tilt` is continuous -1..1. Held left/right buttons ramp it smoothly; device tilt feeds it directly.
+ * - `point` is 0..1 inside the stage.
+ */
+export type ActionSource = {
+  subscribe: (listener: (event: ActionEvent) => void) => () => void;
+  /** Whether a button-like action is currently down. */
+  isDown: (action: Exclude<ActionName, "tilt" | "point">) => boolean;
+  /** Current tilt value, -1..1. */
+  getTilt: () => number;
+};
+
+/** Player settings, stored in this browser only. */
+export type QuestSettings = {
+  easyMode: boolean;
+  /** Force reduced motion on top of the OS preference. */
+  reducedMotion: boolean;
+  holdInsteadOfMash: boolean;
+  /** Use device tilt when available (needs a user gesture to grant on iOS). */
+  tiltEnabled: boolean;
 };
 
 /** A mission is a self-contained React component that fits one screen (no page scroll). */
@@ -61,6 +95,10 @@ export type MissionDef = {
   /** One line shown before starting. Never a fortune claim. */
   brief: string;
   award: TarotId;
+  /** Secret-room / bonus mission: not required to open the stairs. Defaults to false. */
+  optional?: boolean;
+  /** On-screen buttons the shell shows below the stage. Defaults to left, right, act. */
+  controls?: ReadonlyArray<"left" | "right" | "up" | "down" | "act">;
   /** Registered by its workstream; the shell lazy-loads it. */
   load: () => Promise<{ default: React.ComponentType<MissionProps> }>;
 };
@@ -93,3 +131,5 @@ export type SpreadSlot = {
 export type BuildDestinySpread = (result: FortuneResult) => SpreadSlot[];
 
 export const MAX_FAILURES_BEFORE_SKIP = 3;
+/** Hold time (ms) before an act press counts as `hold`. */
+export const HOLD_MS = 350;
