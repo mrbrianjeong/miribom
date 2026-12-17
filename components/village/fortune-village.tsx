@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 
 import { EntertainmentNotice, FortuneResultView } from "../fortune/fortune-result-view";
+import { PremiumPanel, type PremiumConfig } from "../premium/premium-panel";
 import type { FortuneHistoryItem, FortuneResult, SaveStatus } from "../fortune/types";
 import { BuildingRoom, type VillageAccess } from "./building-room";
 import { VillageHud } from "./village-hud";
@@ -25,6 +26,8 @@ type FortuneVillageProps = {
   saveRetryHref?: string;
   /** Result shown in place on the input page: "다시 입력" returns to the form. */
   onRestart?: () => void;
+  /** Premium reading button. Omitted for guests and when no result is shown. */
+  premium?: PremiumConfig;
   /** Extra content under the map (guests see the how-to here). */
   children?: React.ReactNode;
 };
@@ -46,10 +49,12 @@ export function FortuneVillage({
   inputHref = "/fortune",
   saveRetryHref,
   onRestart,
+  premium,
   children,
 }: FortuneVillageProps) {
   const [selected, setSelected] = useState<BuildingId | null>(null);
   const [view, setView] = useState<"village" | "list">("village");
+  const [remaining, setRemaining] = useState<number | null>(premium?.credits?.remaining ?? null);
 
   const signature = useMemo(
     () => signatureOf(result ? result.natal.pillars.map((p) => `${p.stem.char}${p.branch.char}`).join("") : ""),
@@ -86,6 +91,16 @@ export function FortuneVillage({
     for (const id of completed) for (const n of BUILDING_TAROT[id]) open.add(n);
     return open;
   }, [collected, completed]);
+  const premiumPanel =
+    premium && access === "ready" && result ? (
+      <PremiumPanel
+        source={premium.source}
+        credits={
+          premium.credits && remaining !== null ? { granted: premium.credits.granted, remaining } : null
+        }
+        onRemainingChange={setRemaining}
+      />
+    ) : null;
 
   if (view === "list" && result) {
     return (
@@ -94,6 +109,7 @@ export function FortuneVillage({
         inputHref={inputHref}
         saveRetryHref={saveRetryHref}
         onRestart={onRestart}
+        premiumSlot={premiumPanel}
         onBack={() => {
           setView("village");
           window.scrollTo({ top: 0 });
@@ -128,6 +144,7 @@ export function FortuneVillage({
           tarot={tarot}
         />
 
+        {premiumPanel}
         {children}
         <EntertainmentNotice />
       </div>
