@@ -1,6 +1,8 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
+const PROTECTED_PREFIXES = ['/settings', '/fortune']
+
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
     request,
@@ -38,10 +40,13 @@ export async function updateSession(request: NextRequest) {
   const { data } = await supabase.auth.getClaims()
   const user = data?.claims
 
-  // Optimistic redirect for the only protected route. The /settings page
-  // still verifies the user on the server before rendering anything.
+  // Optimistic redirect for protected routes. Each protected page still
+  // verifies the user on the server before rendering anything.
   const { pathname, search } = request.nextUrl
-  if (!user && (pathname === '/settings' || pathname.startsWith('/settings/'))) {
+  const isProtected = PROTECTED_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  )
+  if (!user && isProtected) {
     const url = request.nextUrl.clone()
     url.pathname = '/auth/login'
     url.search = ''
