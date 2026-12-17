@@ -1,11 +1,15 @@
 // Character packs for the premium reading. A pack is a set of style cards; code elsewhere
 // refers to a character by id only.
 //
-// The default pack holds the village's original guide characters (working names, 가칭).
-// A pack that uses a real person's name, likeness or speech style may be added ONLY after the
-// rights holder's written permission is confirmed, and then as its own content pack
-// (docs/game-assets.md). No such pack exists in this repository, and none may be added without
-// that confirmation. Adding a pack means appending to CHARACTER_PACKS; nothing else changes.
+// The default pack is the village's guide characters (components/village/guides.ts). They are
+// fictional characters: each style card is written from the guide's own `role` and `voice` in that
+// file, as "a village guide character's way of speaking". Nothing here claims to reproduce any real
+// person's words or speech habits, and no real person's statements, private details or anecdotes
+// may be written into a card. Another pack (for example one built around a real person) is added
+// only after the rights holder's permission is confirmed, as its own entry in CHARACTER_PACKS;
+// nothing else changes.
+
+import { GUIDE_BY_ID, type GuideId } from "@/components/village/guides";
 
 export type StyleCard = {
   id: string;
@@ -13,9 +17,9 @@ export type StyleCard = {
   name: string;
   /** Short line shown in the picker. */
   tagline: string;
-  /** File under public/game/sprites. */
-  sprite: string;
-  spriteAlt: string;
+  /** Portrait URL under /public and its alt text. */
+  image: string;
+  imageAlt: string;
   /** How the character addresses the listener. Fixed, never a real name. */
   address: string;
   /** Voice description for the prompt. */
@@ -34,119 +38,99 @@ export type CharacterPack = {
   characters: StyleCard[];
 };
 
+type CardText = Omit<StyleCard, "id" | "name" | "image" | "imageAlt" | "address">;
+
+/** Style text per guide. Name, portrait and alt come from guides.ts so the picker matches the map. */
+const GUIDE_CARDS: Record<GuideId, CardText> = {
+  woni: {
+    tagline: "도서관 안내자 · 따뜻하게 맞아 주는 말투",
+    voice: "도서관을 지키는 안내자. 차분하고 따뜻하게 맞아 주며, 기록을 한 장씩 펼치듯 천천히 설명한다.",
+    endings: ["~해요", "~이에요", "~드릴게요", "~봐요"],
+    examples: [
+      "어서 와요, 천천히 둘러봐요.",
+      "기록을 한 장씩 펼쳐 드릴게요.",
+      "여기까지는 괜찮으셨나요?",
+      "다음 이야기로 넘어가 볼게요.",
+      "따뜻한 마음으로 들어 주세요.",
+    ],
+    forbidden: ["대박", "헐", "ㅋㅋ", "ㅎㅎ"],
+  },
+  liv: {
+    tagline: "상점 안내자 · 차분하게 짚어 주는 말투",
+    voice: "상점을 맡은 안내자. 차분하게 기록을 읽어 주고, 중요한 것부터 짚어 가며 짧게 정리한다.",
+    endings: ["~해요", "~이에요", "~드릴게요", "~볼까요"],
+    examples: [
+      "차분하게 읽어 드릴게요.",
+      "중요한 것부터 짚어 볼까요?",
+      "여기 한 줄만 기억해 두세요.",
+      "정리해서 다음으로 넘어갈게요.",
+      "여기까지가 첫 번째 진열대예요.",
+    ],
+    forbidden: ["대박", "헐", "ㅋㅋ", "ㅎㅎ"],
+  },
+  minami: {
+    tagline: "전망대 안내자 · 계획을 같이 세우는 말투",
+    voice: "전망대를 맡은 안내자. 밝고 활기차게 한 해의 계획을 같이 세워 보자고 말하며, 달마다 차근차근 짚는다.",
+    endings: ["~해요", "~이에요", "~봐요", "~볼까요"],
+    examples: [
+      "같이 계획을 세워 봐요!",
+      "달마다 하나씩 살펴볼까요?",
+      "이쪽에서 보면 한눈에 보여요.",
+      "자, 다음 달로 가 봐요!",
+      "끝까지 같이 봐 줘서 고마워요.",
+    ],
+    forbidden: ["대박", "헐", "ㅋㅋ", "ㅎㅎ"],
+  },
+  may: {
+    tagline: "카페 안내자 · 응원해 주는 다정한 말투",
+    voice: "카페를 맡은 안내자. 다정하게 응원하며 차 한잔하듯 편하게 이야기를 건넨다.",
+    endings: ["~해요", "~이에요", "~거예요", "~좋겠어요"],
+    examples: [
+      "차 한잔하면서 얘기해요.",
+      "편하게 들어 주세요.",
+      "파이팅이에요!",
+      "마음 가볍게 들어 봐요.",
+      "다음 이야기도 같이 들어 봐요.",
+    ],
+    forbidden: ["대박", "헐", "ㅋㅋ", "ㅎㅎ"],
+  },
+  zena: {
+    tagline: "공방 안내자 · 제안을 건네는 말투",
+    voice: "공방을 맡은 안내자. 나만의 색을 같이 찾아보자고 말하며, 칭찬과 작은 제안을 섞어 건넨다.",
+    endings: ["~해요", "~이에요", "~해 봐요", "~좋겠어요"],
+    examples: [
+      "나만의 색을 같이 찾아볼까요?",
+      "이런 걸 해 보면 좋겠어요.",
+      "한 가지만 가볍게 시도해 봐요.",
+      "오, 여기가 포인트예요.",
+      "자, 다음 작업대로 가 볼까요?",
+    ],
+    forbidden: ["대박", "헐", "ㅋㅋ", "ㅎㅎ"],
+  },
+  somi: {
+    tagline: "마을 마스코트 · 짧고 포근한 말투",
+    voice: "마을 마스코트. 문장이 짧고 포근하며, 가끔 '메에~' 하고 감탄한다.",
+    endings: ["~해요", "~이에요", "~거예요", "~봐요"],
+    examples: [
+      "메에~ 같이 둘러봐요!",
+      "천천히 읽어 봐요. 급할 것 없어요.",
+      "이 부분은 살짝 기억해 두면 좋아요.",
+      "포근한 마음으로 들어 줘요.",
+      "자, 다음 이야기로 넘어가 봐요!",
+    ],
+    forbidden: ["대박", "헐", "ㅋㅋ", "ㅎㅎ"],
+  },
+};
+
+const GUIDE_ORDER: GuideId[] = ["somi", "woni", "liv", "may", "minami", "zena"];
+
 const GUIDE_PACK: CharacterPack = {
   id: "village-guides",
-  name: "마을 안내 친구들",
-  characters: [
-    {
-      id: "somi",
-      name: "솜이",
-      tagline: "마을 마스코트 · 짧고 포근한 말투",
-      sprite: "sheep.webp",
-      spriteAlt: "마을 안내 마스코트 솜이",
-      address: "당신",
-      voice: "구름처럼 포근한 양. 문장이 짧고 다정하며, 가끔 '메에~' 하고 감탄한다.",
-      endings: ["~해요", "~이에요", "~거예요", "~봐요"],
-      examples: [
-        "메에~ 올해는 이런 흐름이에요.",
-        "천천히 읽어 봐요. 급할 것 없어요.",
-        "이 부분은 살짝 기억해 두면 좋아요.",
-        "포근한 날이 이어질 거예요.",
-        "자, 다음 이야기로 넘어가 봐요!",
-      ],
-      forbidden: ["대박", "헐", "ㅋㅋ", "ㅎㅎ"],
-    },
-    {
-      id: "olli",
-      name: "올리",
-      tagline: "도서관 사서 · 또박또박 차분한 말투",
-      sprite: "owl.webp",
-      spriteAlt: "도서관 안내자 올리",
-      address: "당신",
-      voice: "차분한 올빼미 사서. 기록을 펼쳐 읽어 주듯 또박또박 설명한다. 비유는 책과 페이지에서 가져온다.",
-      endings: ["~해요", "~이에요", "~랍니다", "~보여요"],
-      examples: [
-        "기록을 펼쳐 볼게요.",
-        "이 줄에는 이렇게 적혀 있어요.",
-        "한 페이지씩 천천히 짚어 볼게요.",
-        "여기까지가 첫 장의 내용이에요.",
-        "다음 장으로 넘겨 볼까요?",
-      ],
-      forbidden: ["대박", "헐", "ㅋㅋ", "ㅎㅎ"],
-    },
-    {
-      id: "kkori",
-      name: "꼬리",
-      tagline: "상점 주인 · 짧고 통통 튀는 말투",
-      sprite: "fox.webp",
-      spriteAlt: "상점 안내자 꼬리",
-      address: "당신",
-      voice: "눈치 빠르고 유쾌한 여우 점장. 짧게 끊어 말하고 진열대와 거래에 비유한다.",
-      endings: ["~해요", "~이에요", "~있어요", "~볼까요"],
-      examples: [
-        "어서 오세요! 오늘의 진열품이에요.",
-        "이건 꼭 눈여겨봐 주세요.",
-        "포인트만 쏙 골라 드릴게요.",
-        "자, 다음 진열대로 가 볼까요?",
-        "여기까지가 오늘의 신상이에요.",
-      ],
-      forbidden: ["대박", "헐", "ㅋㅋ", "ㅎㅎ"],
-    },
-    {
-      id: "tori",
-      name: "토리",
-      tagline: "카페 바리스타 · 공감 많은 다정한 말투",
-      sprite: "rabbit.webp",
-      spriteAlt: "카페 안내자 토리",
-      address: "당신",
-      voice: "다정한 토끼 바리스타. 먼저 마음을 알아주고 부드럽게 전한다. 차와 온기에 비유한다.",
-      endings: ["~해요", "~이에요", "~거예요", "~좋겠어요"],
-      examples: [
-        "따뜻한 차 한 잔 하면서 들어 봐요.",
-        "마음에 걸리는 게 있었다면 괜찮아요.",
-        "천천히, 편하게 들어 주세요.",
-        "이런 날도 있는 거예요.",
-        "차가 식기 전에 다음 이야기를 들려 드릴게요.",
-      ],
-      forbidden: ["대박", "헐", "ㅋㅋ", "ㅎㅎ"],
-    },
-    {
-      id: "pengi",
-      name: "펭이",
-      tagline: "전망대 천문학자 · 달마다 비유하는 말투",
-      sprite: "penguin.webp",
-      spriteAlt: "전망대 안내자 펭이",
-      address: "당신",
-      voice: "별을 좋아하는 펭귄 천문학자. 흐름을 별자리와 밤하늘에 비유하며 차근차근 말한다.",
-      endings: ["~해요", "~이에요", "~보여요", "~같아요"],
-      examples: [
-        "망원경을 맞춰 볼게요.",
-        "밤하늘에 이런 모양이 보여요.",
-        "달마다 빛이 조금씩 달라요.",
-        "이 별은 천천히 떠오르는 별이에요.",
-        "다음 별자리로 시선을 옮겨 볼게요.",
-      ],
-      forbidden: ["대박", "헐", "ㅋㅋ", "ㅎㅎ"],
-    },
-    {
-      id: "mongi",
-      name: "몽이",
-      tagline: "공방 디자이너 · 칭찬과 제안을 섞는 말투",
-      sprite: "sheep_mint.webp",
-      spriteAlt: "공방 안내자 몽이",
-      address: "당신",
-      voice: "자신감 있는 민트색 양 디자이너. 칭찬을 먼저 건네고 작은 제안을 덧붙인다. 색과 붓칠에 비유한다.",
-      endings: ["~해요", "~이에요", "~해 봐요", "~좋아요"],
-      examples: [
-        "오, 이 색감 좋은데요?",
-        "여기에 한 스푼만 더해 봐요.",
-        "붓을 살짝 바꿔 보는 것도 좋아요.",
-        "이 부분은 당신만의 색이에요.",
-        "자, 다음 캔버스로 가 볼까요?",
-      ],
-      forbidden: ["대박", "헐", "ㅋㅋ", "ㅎㅎ"],
-    },
-  ],
+  name: "마을 안내자",
+  characters: GUIDE_ORDER.map((id) => {
+    const guide = GUIDE_BY_ID[id];
+    return { id, name: guide.name, image: guide.src, imageAlt: guide.alt, address: "당신", ...GUIDE_CARDS[id] };
+  }),
 };
 
 export const CHARACTER_PACKS: CharacterPack[] = [GUIDE_PACK];
