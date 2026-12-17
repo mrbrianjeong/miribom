@@ -1,0 +1,49 @@
+/* 운명 연출용 키프레임. 움직임 줄이기를 켜면 모두 멈춘다. */
+
+@keyframes flipIn {
+  from { transform: perspective(600px) rotateY(90deg) scale(0.9); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes dropIn {
+  from { transform: translateY(-36px) scale(1.15); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes pulse {
+  0%, 100% { opacity: 0.55; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.06); }
+}
+@keyframes twinkle {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 1; }
+}
+@keyframes unroll {
+  from { clip-path: inset(0 50% 0 50% round 12px); opacity: 0.3; }
+  to { clip-path: inset(0 0 0 0 round 12px); opacity: 1; }
+}
+@keyframes bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+.flipIn { animation: flipIn 0.55s ease-out both; animation-delay: calc(var(--i, 0) * 130ms); }
+.dropIn { animation: dropIn 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+.pulse { animation: pulse 2.6s ease-in-out infinite; }
+.twinkle { animation: twinkle 2.8s ease-in-out infinite; animation-delay: calc(var(--i, 0) * 300ms); }
+.unroll { animation: unroll 0.9s ease-out both; }
+.bob { animation: bob 1.4s ease-in-out infinite; }
+
+/* 제단의 빛: --glow(0~1)가 커질수록 환해진다. */
+.glow {
+  background:
+    radial-gradient(ellipse at 50% 55%, oklch(0.9 0.12 85 / calc(var(--glow, 0) * 0.85)), transparent 62%),
+    linear-gradient(to bottom, oklch(0.42 0.12 295), oklch(0.3 0.1 295));
+  transition: background 0.6s;
+}
+
+/* 지도 위를 걷는 표식이 부드럽게 옮겨 간다. */
+.walker { transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .flipIn, .dropIn, .pulse, .twinkle, .unroll, .bob { animation: none; }
+  .walker, .glow { transition: none; }
+}
