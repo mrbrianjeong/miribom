@@ -1,0 +1,168 @@
+"use client";
+
+import { useMemo, useState } from "react";
+
+import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+
+import { EntertainmentNotice, FortuneResultView } from "../fortune/fortune-result-view";
+import type { FortuneHistoryItem, FortuneResult, SaveStatus } from "../fortune/types";
+import { BuildingRoom, type VillageAccess } from "./building-room";
+import { VillageHud } from "./village-hud";
+import { VillageScene, type BuildingStatus } from "./village-scene";
+import { ALL_CARDS, BUILDING_BY_ID, BUILDINGS, type BuildingId } from "./village-data";
+import { signatureOf, useCollection } from "./village-progress";
+
+type FortuneVillageProps = {
+  access: VillageAccess;
+  result?: FortuneResult;
+  save?: SaveStatus;
+  /** localStorage key for card progress. null keeps progress in memory (acquaintance results). */
+  storageKey?: string | null;
+  history?: FortuneHistoryItem[];
+  /** Where to enter or change the birth info. */
+  inputHref?: string;
+  saveRetryHref?: string;
+  /** Result shown in place on the input page: "다시 입력" returns to the form. */
+  onRestart?: () => void;
+  /** Extra content under the map (guests see the how-to here). */
+  children?: React.ReactNode;
+};
+
+function somiLineFor(access: VillageAccess, collected: number, total: number, name: string): string {
+  if (access === "guest") return "메에~ 미리봄 마을에 어서 와요! 건물을 눌러 볼까요?";
+  if (access === "needs-input") return "메에~ 먼저 생년월일을 알려 주면 건물이 열려요!";
+  if (collected === 0) return `${name}님, 도서관부터 가 봐요. 메에~`;
+  if (collected >= total) return "모든 카드를 모았어요! 메에~";
+  return `카드를 ${collected}장 모았어요. 계속 둘러봐요!`;
+}
+
+export function FortuneVillage({
+  access,
+  result,
+  save = "saved",
+  storageKey = null,
+  history,
+  inputHref = "/fortune",
+  saveRetryHref,
+  onRestart,
+  children,
+}: FortuneVillageProps) {
+  const [selected, setSelected] = useState<BuildingId | null>(null);
+  const [view, setView] = useState<"village" | "list">("village");
+
+  const signature = useMemo(
+    () => signatureOf(result ? result.natal.pillars.map((p) => `${p.stem.char}${p.branch.char}`).join("") : ""),
+    [result],
+  );
+  const { collected, collect } = useCollection(access === "ready" ? storageKey : null, signature);
+
+  const total = ALL_CARDS.length;
+  const ready = access === "ready" && result !== undefined;
+  const collectedCount = ready ? collected.size : 0;
+  const name = result?.subject.name ?? "";
+
+  const status = useMemo(() => {
+    const map = {} as Record<BuildingId, BuildingStatus>;
+    for (const b of BUILDINGS) {
+      const got = b.cards.filter((c) => collected.has(c)).length;
+      map[b.id] = {
+        collected: ready ? got : 0,
+        total: b.cards.length,
+        locked: ready && collectedCount < b.unlockCards,
+      };
+    }
+    return map;
+  }, [collected, collectedCount, ready]);
+
+  const completed = useMemo(
+    () => new Set(BUILDINGS.filter((b) => ready && b.cards.every((c) => collected.has(c))).map((b) => b.id)),
+    [collected, ready],
+  );
+
+  if (view === "list" && result) {
+    return (
+      <FortuneResultView
+        state={{ status: "ready", result, save }}
+        inputHref={inputHref}
+        saveRetryHref={saveRetryHref}
+        onRestart={onRestart}
+        onBack={() => {
+          setView("village");
+          window.scrollTo({ top: 0 });
+        }}
+      />
+    );
+  }
+
+  const dayElement =
+    result?.natal.pillars.find((p) => p.position === "일")?.stem.element ?? null;
+  const hint: BuildingId | null = ready && collectedCount === 0 ? "library" : null;
+  const room = selected ? BUILDING_BY_ID[selected] : null;
+
+  return (
+    <main className="flex flex-1 justify-center px-4 py-6 md:py-10">
+      <div className="flex w-full max-w-3xl flex-col gap-4">
+        <header className="flex flex-col gap-2">
+          <Badge variant="secondary" className="w-fit">
+            2027 정미년 · 무료 · 재미로 보는 운세
+          </Badge>
+          <h1 className="font-heading text-2xl font-semibold tracking-tight text-balance md:text-3xl">
+            {ready ? `${name}님의 미리봄 마을` : "미리봄 마을"}
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            {ready
+              ? "건물을 눌러 안내 친구를 만나고, 올해의 운세 카드를 모아 보세요."
+              : "건물을 누르면 안내 친구가 맞아 줘요. 생년월일로 올해의 운세 카드를 모아 보세요."}
+          </p>
+        </header>
+
+        <VillageHud
+          collected={collectedCount}
+          total={total}
+          completed={completed}
+          dayElement={ready ? dayElement : null}
+          disabled={!ready}
+        />
+
+        <VillageScene
+          status={status}
+          somiLine={somiLineFor(access, collectedCount, total, name)}
+          hint={hint}
+          onSelect={setSelected}
+        />
+
+        {children}
+        <EntertainmentNotice />
+      </div>
+
+      <Dialog open={room !== null} onOpenChange={(open) => !open && setSelected(null)}>
+        <DialogContent
+          className="max-h-[88dvh] overflow-y-auto max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:max-w-full max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-b-none sm:max-w-2xl"
+        >
+          {room && (
+            <BuildingRoom
+              building={room}
+              access={access}
+              name={name}
+              result={result ?? null}
+              collected={collected}
+              missingToUnlock={Math.max(0, room.unlockCards - collectedCount)}
+              onCollect={collect}
+              save={save}
+              saveRetryHref={saveRetryHref}
+              history={history}
+              inputHref={inputHref}
+              onRestart={onRestart}
+              onShowList={() => {
+                setSelected(null);
+                setView("list");
+                window.scrollTo({ top: 0 });
+              }}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
+    </main>
+  );
+}

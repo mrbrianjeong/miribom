@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { FortuneHistoryItem, FortuneInput } from "@/components/fortune/types";
 
-import { calculateFortune } from "./calculate";
+import { type FortuneCalculation, calculateFortune } from "./calculate";
 import { loadSelfInput } from "./self-input";
 
 function birthSummary(input: FortuneInput): string {
@@ -16,24 +16,36 @@ function koreanDate(timestamp: string): string {
   return new Date(timestamp).toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
 }
 
+export type SelfFortuneSnapshot = {
+  input: FortuneInput;
+  calculation: FortuneCalculation;
+  /** YYYY-MM-DD the input was last saved, or "" when unknown. */
+  savedOn: string;
+};
+
 /**
- * The signed-in user's saved results, newest first. Only the self input is
- * stored (one row per user), so this is at most one item. Acquaintance results
- * are never stored and never appear here.
+ * The signed-in user's saved self input and its calculation, or null when
+ * nothing is saved. Only the self input is stored (one row per user);
+ * acquaintance results never appear here.
  */
-export async function loadSelfHistory(supabase: SupabaseClient, userId: string): Promise<FortuneHistoryItem[]> {
+export async function loadSelfFortune(supabase: SupabaseClient, userId: string): Promise<SelfFortuneSnapshot | null> {
   const input = await loadSelfInput(supabase, userId);
-  if (!input) return [];
-  const calculation = calculateFortune(input);
-  if (!calculation.ok) return [];
+  if (!input) return null;
 
   const { data } = await supabase
     .from("self_fortune_inputs")
     .select("updated_at")
     .eq("user_id", userId)
     .maybeSingle<{ updated_at: string }>();
-  const { result } = calculation;
 
+  return { input, calculation: calculateFortune(input), savedOn: data ? koreanDate(data.updated_at) : "" };
+}
+
+/** History entries for a snapshot: one item, or none when the calculation failed. */
+export function historyOf(snapshot: SelfFortuneSnapshot | null): FortuneHistoryItem[] {
+  if (!snapshot || !snapshot.calculation.ok) return [];
+  const { input, calculation } = snapshot;
+  const { result } = calculation;
   return [
     {
       id: "self",
@@ -43,7 +55,11 @@ export async function loadSelfHistory(supabase: SupabaseClient, userId: string):
       ganZhi: result.annual.ganZhi,
       zodiacAnimal: result.zodiac.animal,
       headline: result.annual.summary,
-      viewedAt: data ? koreanDate(data.updated_at) : "",
+      viewedAt: snapshot.savedOn,
     },
   ];
+}
+
+export async function loadSelfHistory(supabase: SupabaseClient, userId: string): Promise<FortuneHistoryItem[]> {
+  return historyOf(await loadSelfFortune(supabase, userId));
 }

@@ -58,15 +58,11 @@ const ROWS: Row[] = [
   { label: "십이운성", render: (p) => p.lifeStage },
 ];
 
-export function NatalChartSection({ natal }: { natal: NatalChart }) {
+export function NatalChartBody({ natal }: { natal: NatalChart }) {
   const totalChars = natal.pillars.length * 2;
 
   return (
-    <ResultSection
-      id="natal"
-      title="사주 원국"
-      description="태어난 연·월·일·시의 네 기둥이에요. 십성과 십이운성은 일간(일주의 천간)을 기준으로 봐요."
-    >
+    <div className="flex flex-col gap-6">
       {!natal.hourKnown && (
         <Alert>
           <InfoIcon />
@@ -130,6 +126,18 @@ export function NatalChartSection({ natal }: { natal: NatalChart }) {
           <RuleHitList hits={natal.shinsal} emptyText="해당하는 신살이 없어요." />
         </div>
       </div>
+    </div>
+  );
+}
+
+export function NatalChartSection({ natal }: { natal: NatalChart }) {
+  return (
+    <ResultSection
+      id="natal"
+      title="사주 원국"
+      description="태어난 연·월·일·시의 네 기둥이에요. 십성과 십이운성은 일간(일주의 천간)을 기준으로 봐요."
+    >
+      <NatalChartBody natal={natal} />
     </ResultSection>
   );
 }

@@ -1,0 +1,144 @@
+"use client";
+
+import Link from "next/link";
+import { ListIcon, LockIcon, PencilLineIcon } from "lucide-react";
+
+import { Button, buttonVariants } from "@/components/ui/button";
+import { DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+
+import { SaveStatusNotice } from "../fortune/fortune-result-view";
+import { HistoryList } from "../fortune/history-list";
+import type { FortuneHistoryItem, FortuneResult, SaveStatus } from "../fortune/types";
+import { FortuneCard } from "./fortune-card";
+import { buildCard } from "./village-cards";
+import { type Building, type CardId, SPRITE_BASE } from "./village-data";
+
+export type VillageAccess = "guest" | "needs-input" | "ready";
+
+type BuildingRoomProps = {
+  building: Building;
+  access: VillageAccess;
+  /** Greeting name, e.g. the subject's name. */
+  name: string;
+  result: FortuneResult | null;
+  collected: ReadonlySet<CardId>;
+  /** Cards still needed before this building opens (0 = open). */
+  missingToUnlock: number;
+  onCollect: (card: CardId) => void;
+  save: SaveStatus;
+  saveRetryHref?: string;
+  history?: FortuneHistoryItem[];
+  inputHref: string;
+  onRestart?: () => void;
+  onShowList: () => void;
+};
+
+function guideLine(building: Building, access: VillageAccess, allDone: boolean, name: string, missing: number): string {
+  if (access === "guest") return "메에~ 이 건물은 사주를 세운 뒤에 열려요. 먼저 로그인하고 생년월일을 알려 주세요.";
+  if (access === "needs-input") return "이 건물은 사주를 세운 뒤에 열려요. 먼저 생년월일을 알려 주세요.";
+  if (missing > 0) return `아직 문이 잠겨 있어요. 다른 건물에서 카드를 ${missing}장 더 모아 오세요.`;
+  return (allDone ? building.lines.done : building.lines.intro).replaceAll("{name}", name);
+}
+
+export function BuildingRoom({
+  building,
+  access,
+  name,
+  result,
+  collected,
+  missingToUnlock,
+  onCollect,
+  save,
+  saveRetryHref,
+  history,
+  inputHref,
+  onRestart,
+  onShowList,
+}: BuildingRoomProps) {
+  const allDone = building.cards.every((card) => collected.has(card));
+  const open = access === "ready" && result !== null && missingToUnlock === 0;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <DialogHeader className="flex-row items-center gap-3 pr-8">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={`${SPRITE_BASE}/${building.guide.sprite}`} alt={building.guide.alt} className="size-16 shrink-0" />
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <DialogTitle className="text-base">{building.name}</DialogTitle>
+          <DialogDescription>
+            {building.guide.name} · {building.topic}
+          </DialogDescription>
+        </div>
+      </DialogHeader>
+
+      <p
+        aria-live="polite"
+        className="rounded-2xl rounded-tl-sm bg-muted px-3 py-2.5 text-sm/relaxed motion-safe:animate-[village-pop_0.25s_ease-out]"
+      >
+        {guideLine(building, access, allDone, name, missingToUnlock)}
+      </p>
+
+      {!open && access !== "ready" && (
+        <Link href={inputHref} className={buttonVariants({ size: "lg" })}>
+          <PencilLineIcon data-icon="inline-start" />
+          {access === "guest" ? "로그인하고 시작하기" : "생년월일 입력하러 가기"}
+        </Link>
+      )}
+
+      {!open && access === "ready" && (
+        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <LockIcon aria-hidden className="size-3.5" />
+          카드 {building.unlockCards}장 이상 모으면 열려요
+        </p>
+      )}
+
+      {open && result && (
+        <>
+          <ul className="flex flex-col gap-3">
+            {building.cards.map((card) => {
+              const content = buildCard(card, result);
+              return (
+                <li key={card}>
+                  <FortuneCard
+                    title={content.title}
+                    icon={content.icon}
+                    collected={collected.has(card)}
+                    onCollect={() => onCollect(card)}
+                    front={content.front}
+                    back={content.back}
+                  />
+                </li>
+              );
+            })}
+          </ul>
+
+          {building.id === "home" && (
+            <div className="flex flex-col gap-3">
+              <SaveStatusNotice save={save} saveRetryHref={saveRetryHref} />
+              {history && history.length > 0 && (
+                <HistoryList items={history} hrefFor={() => "/fortune/result"} />
+              )}
+              <div className="flex flex-wrap gap-2">
+                <Button variant="outline" onClick={onShowList}>
+                  <ListIcon data-icon="inline-start" />
+                  전체 결과 한 번에 보기
+                </Button>
+                {onRestart ? (
+                  <Button variant="outline" onClick={onRestart}>
+                    <PencilLineIcon data-icon="inline-start" />
+                    다시 입력
+                  </Button>
+                ) : (
+                  <Link href={inputHref} className={buttonVariants({ variant: "outline" })}>
+                    <PencilLineIcon data-icon="inline-start" />
+                    다시 입력
+                  </Link>
+                )}
+              </div>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
