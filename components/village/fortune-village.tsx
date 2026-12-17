@@ -14,10 +14,16 @@ import type { FortuneResult, SaveStatus } from "../fortune/types";
 import { CastleDialog } from "./castle-dialog";
 import { World3DView } from "../game/world3d-view";
 import { CASTLES } from "@/lib/game/world3d";
+import { CastleHall, type HallCard } from "../game/castle-hall";
+import { useMember } from "../game/use-member";
+import { GAMES } from "../game/types";
 import { CardGame } from "./card-game";
 import { VillageHud } from "./village-hud";
-import { ALL_CARDS, BUILDING_TAROT, BUILDINGS, type CardId, CARD_TAROT, type VillageAccess } from "./village-data";
+import { ALL_CARDS, BUILDING_TAROT, BUILDINGS, type CardId, CARD_TAROT, GAME_OF_CARD, type VillageAccess, tarotSrc } from "./village-data";
+import { buildCard } from "./village-cards";
 import { signatureOf, useCollection } from "./village-progress";
+
+const GUIDE_FILE: Record<string, string> = { library: "woni", market: "liv", garden: "may", observatory: "minami", palace: "zena" };
 
 type FortuneVillageProps = {
   access: VillageAccess;
@@ -51,6 +57,7 @@ export function FortuneVillage({
   children,
 }: FortuneVillageProps) {
   const [castleId, setCastleId] = useState<string | null>(null);
+  const [member, setMember] = useMember();
   const [gameCard, setGameCard] = useState<CardId | null>(null);
   const [listPage, setListPage] = useState<string | undefined>(undefined);
   const [view, setView] = useState<"village" | "list">(initialView);
@@ -70,6 +77,8 @@ export function FortuneVillage({
     () => new Set(CASTLES.filter((c) => ready && c.cards.every((id) => collected.has(id as CardId))).map((c) => c.id)),
     [collected, ready],
   );
+
+  const insideCastle = ready ? (CASTLES.find((c) => c.id === castleId) ?? null) : null;
 
   const completed = useMemo(
     () => new Set(BUILDINGS.filter((b) => ready && b.cards.every((c) => collected.has(c))).map((b) => b.id)),
@@ -124,8 +133,33 @@ export function FortuneVillage({
           tarot={tarot}
         />
 
-        <div className="min-h-0 flex-1">
-          <World3DView visited={visitedCastles} onEnter={setCastleId} />
+        <div className="relative min-h-0 flex-1">
+          <World3DView visited={visitedCastles} onEnter={setCastleId} paused={insideCastle !== null} member={member} onMemberChange={setMember} />
+          {insideCastle && result && (
+            <div className="absolute inset-0 z-20">
+              <CastleHall
+                key={insideCastle.id}
+                name={insideCastle.name}
+                blurb={insideCastle.blurb}
+                hue={insideCastle.hue}
+                guideFile={GUIDE_FILE[insideCastle.id]}
+                member={member ?? "may"}
+                cards={(insideCastle.cards as CardId[]).map((id): HallCard => {
+                  const content = buildCard(id, result);
+                  return {
+                    id,
+                    title: content.title,
+                    got: collected.has(id),
+                    artSrc: tarotSrc(CARD_TAROT[id]),
+                    gameName: GAMES[GAME_OF_CARD[id]].name,
+                    emoji: GAMES[GAME_OF_CARD[id]].emoji,
+                  };
+                })}
+                onOpenCard={(id) => setGameCard(id as CardId)}
+                onExit={() => setCastleId(null)}
+              />
+            </div>
+          )}
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -171,7 +205,7 @@ export function FortuneVillage({
       </div>
 
       <CastleDialog
-        castleId={gameCard === null ? castleId : null}
+        castleId={ready ? null : castleId}
         access={access}
         result={result}
         collected={collected}

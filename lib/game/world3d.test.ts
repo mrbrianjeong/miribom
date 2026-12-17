@@ -98,3 +98,28 @@ describe("world3d walker", () => {
     expect(castlesByDistance(c.x, c.z, new Set([c.id]))[0].castle.id).not.toBe(c.id);
   });
 });
+
+import { ROCKS, standingHeight } from "./world3d";
+
+describe("world3d rocks", () => {
+  const low = ROCKS.find((k) => k.h < 1.7)!;
+  const tall = ROCKS.find((k) => k.h > 2.4)!;
+  it("blocks you on foot but lets you stand on a low rock after jumping onto it", () => {
+    let w = initWalker(low.x - low.r - 4, low.z);
+    w = run(w, { mx: 1, mz: 0, jump: false }, 2);
+    expect(Math.hypot(w.x - low.x, w.z - low.z)).toBeGreaterThan(low.r * 0.85);
+    expect(w.y).toBeLessThan(low.baseY + low.h - 0.2);
+    // jump while walking in
+    w = initWalker(low.x - low.r - 1.2, low.z);
+    w = stepWalker(w, { mx: 1, mz: 0, jump: true }, 0.016);
+    for (let i = 0; i < 70; i += 1) w = stepWalker(w, { mx: i < 30 ? 1 : 0, mz: 0, jump: false }, 0.016);
+    expect(w.y).toBeCloseTo(low.baseY + low.h, 1);
+    expect(standingHeight(low.x, low.z, low.baseY + low.h)).toBeCloseTo(low.baseY + low.h, 1);
+  });
+  it("is too tall to hop onto", () => {
+    let w = initWalker(tall.x - tall.r - 1.2, tall.z);
+    w = stepWalker(w, { mx: 1, mz: 0, jump: true }, 0.016);
+    for (let i = 0; i < 80; i += 1) w = stepWalker(w, { mx: 1, mz: 0, jump: false }, 0.016);
+    expect(w.y).toBeLessThan(tall.baseY + tall.h - 0.5);
+  });
+});
