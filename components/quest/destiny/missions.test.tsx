@@ -78,6 +78,16 @@ describe("벽난로 불씨", () => {
   });
 });
 
+describe("destinyMissions 목록", () => {
+  it("카탈로그의 집 미션 두 개와 장소·카드·선택 여부가 같다", async () => {
+    const { destinyMissions } = await import("./missions");
+    expect(destinyMissions.map((m) => [m.id, m.place, m.award, !!m.optional])).toEqual([
+      ["h1-homecoming", "home", "world", false],
+      ["h2-hearth", "home", "sun", true],
+    ]);
+  });
+});
+
 describe("register", () => {
   it("두 미션이 카탈로그와 같은 장소·카드로 등록된다", async () => {
     await import("./register");
