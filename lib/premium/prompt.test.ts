@@ -7,7 +7,7 @@ import { SECRET_NAME, dummyFacts, dummyResultWithName } from "./test-helpers";
 
 describe("프롬프트 조립", () => {
   const result = dummyResultWithName();
-  const messages = buildMessages(dummyFacts(), getCharacter("tori"));
+  const messages = buildMessages(dummyFacts(), getCharacter("may"));
   const all = messages.map((m) => m.content).join("\n");
 
   test("이름, 생년월일, 출생 시각, 출생지는 프롬프트에 들어가지 않는다", () => {
@@ -32,7 +32,7 @@ describe("프롬프트 조립", () => {
 
   test("사용자 메시지는 사실 JSON만 담고, 시스템 프롬프트에 필수 제약이 있다", () => {
     const system = messages[0].content;
-    for (const rule of ["새 사실, 점수, 등급, 날짜, 숫자", "해요체", "20~30대", "재미로 보는 운세", "의료, 투자, 법률", "단정하지"]) {
+    for (const rule of ["새 사실, 점수, 등급, 날짜, 숫자", "해요체", "20~30대", "재미로 보는 운세", "의료, 투자, 법률", "단정하지", "특정 실존 인물의 발언인 것처럼 쓰지 않습니다"]) {
       expect(system).toContain(rule);
     }
     expect(messages[1].role).toBe("user");
@@ -40,7 +40,7 @@ describe("프롬프트 조립", () => {
   });
 
   test("캐릭터 문체 카드(예시 대사 5개, 어미, 금지 표현)가 들어간다", () => {
-    const card = getCharacter("tori");
+    const card = getCharacter("may");
     expect(card.examples).toHaveLength(5);
     for (const line of card.examples) expect(messages[0].content).toContain(line);
     expect(messages[0].content).toContain(card.endings.join(", "));
