@@ -91,6 +91,7 @@ export function FortuneVillage({
     for (const id of completed) for (const n of BUILDING_TAROT[id]) open.add(n);
     return open;
   }, [collected, completed]);
+
   const premiumPanel =
     premium && access === "ready" && result ? (
       <PremiumPanel

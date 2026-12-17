@@ -88,7 +88,7 @@ export function FortuneCard({ title, icon, collected, onCollect, front, back, ar
           ) : art ? (
             <div className="flex flex-col items-start gap-3 sm:flex-row">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={art.src} alt={art.alt} className="h-28 w-auto shrink-0 rounded-md sm:h-32" />
+              <img src={art.src} alt={art.alt} className="h-28 w-auto shrink-0 rounded-md shadow-md motion-safe:animate-[village-reveal_0.7s_ease-out] sm:h-32" />
               <div className="w-full min-w-0 flex-1">{front}</div>
             </div>
           ) : (
