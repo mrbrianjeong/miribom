@@ -1,0 +1,88 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, test, vi } from "vitest";
+
+import type { PremiumReadingResponse } from "@/lib/premium/service";
+
+import { PremiumPanel } from "./premium-panel";
+
+// The panel imports the server action only as a default for `request`; tests always pass their own.
+vi.mock("@/app/fortune/premium-actions", () => ({ requestPremiumReading: vi.fn() }));
+
+afterEach(cleanup);
+
+const source = { kind: "saved" } as const;
+const ok: PremiumReadingResponse = {
+  status: "ok",
+  character: { id: "somi", name: "솜이" },
+  remaining: 6,
+  sections: [
+    { id: "intro", lines: ["안녕하세요, 지금부터 읽어 드릴게요."] },
+    { id: "annual", lines: ["올해는 천천히 가요, 괜찮아요.", "작은 일부터 시작해 봐요."] },
+  ],
+};
+
+describe("PremiumPanel", () => {
+  test("남은 횟수를 '10회 중 N회'로 보여 준다", () => {
+    render(<PremiumPanel source={source} credits={{ granted: 10, remaining: 7 }} onRemainingChange={() => undefined} />);
+    expect(screen.getByText("10회 중 7회")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "프리미엄 풀이 듣기" })).toBeEnabled();
+  });
+
+  test("횟수가 0이면 버튼을 막고 이유를 알려 준다", () => {
+    const request = vi.fn();
+    render(<PremiumPanel source={source} credits={{ granted: 10, remaining: 0 }} onRemainingChange={() => undefined} request={request} />);
+    const button = screen.getByRole("button", { name: "프리미엄 풀이 듣기" });
+    expect(button).toBeDisabled();
+    expect(screen.getByText(/프리미엄 횟수를 모두 썼어요/)).toBeInTheDocument();
+    fireEvent.click(button);
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  test("누르면 로딩을 보이고, 낭독을 한 대사씩 넘기며, 남은 횟수를 갱신한다", async () => {
+    let resolve: (r: PremiumReadingResponse) => void = () => undefined;
+    const request = vi.fn(() => new Promise<PremiumReadingResponse>((r) => (resolve = r)));
+    const onRemainingChange = vi.fn();
+    render(<PremiumPanel source={source} credits={{ granted: 10, remaining: 7 }} onRemainingChange={onRemainingChange} request={request} />);
+
+    fireEvent.click(screen.getByRole("radio", { name: /올리/ }));
+    fireEvent.click(screen.getByRole("button", { name: "프리미엄 풀이 듣기" }));
+    expect(request).toHaveBeenCalledWith(source, "olli");
+    expect(await screen.findByRole("status")).toHaveTextContent("풀이를 읽을 준비");
+
+    resolve(ok);
+    const dialog = await screen.findByRole("dialog");
+    await waitFor(() => expect(within(dialog).getByText("안녕하세요, 지금부터 읽어 드릴게요.")).toBeInTheDocument());
+    expect(onRemainingChange).toHaveBeenCalledWith(6);
+    expect(within(dialog).getByText("남은 횟수 6회")).toBeInTheDocument();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: /다음/ }));
+    expect(within(dialog).getByText("올해는 천천히 가요, 괜찮아요.")).toBeInTheDocument();
+    expect(within(dialog).getByText("2 / 3")).toBeInTheDocument();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: /전체 보기/ }));
+    expect(within(dialog).getByText("작은 일부터 시작해 봐요.")).toBeInTheDocument();
+    expect(within(dialog).getByText(/오락용 풀이예요/)).toBeInTheDocument();
+  });
+
+  test("실패하면 차감되지 않았다는 안내와 다시 시도 버튼을 보여 준다", async () => {
+    const request = vi.fn().mockResolvedValueOnce({ status: "unavailable" }).mockResolvedValueOnce(ok);
+    render(<PremiumPanel source={source} credits={{ granted: 10, remaining: 7 }} onRemainingChange={() => undefined} request={request} />);
+    fireEvent.click(screen.getByRole("button", { name: "프리미엄 풀이 듣기" }));
+
+    const dialog = await screen.findByRole("dialog");
+    expect(await within(dialog).findByText("지금은 읽어 드리지 못했어요")).toBeInTheDocument();
+    expect(within(dialog).getByText(/횟수는 쓰지 않았어요/)).toBeInTheDocument();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "다시 시도" }));
+    await waitFor(() => expect(within(screen.getByRole("dialog")).getByText("남은 횟수 6회")).toBeInTheDocument());
+  });
+
+  test("서버가 소진을 알리면 버튼이 막힌다", async () => {
+    const onRemainingChange = vi.fn();
+    const request = vi.fn().mockResolvedValue({ status: "exhausted" });
+    render(<PremiumPanel source={source} credits={{ granted: 10, remaining: 1 }} onRemainingChange={onRemainingChange} request={request} />);
+    fireEvent.click(screen.getByRole("button", { name: "프리미엄 풀이 듣기" }));
+    expect(await screen.findByText("프리미엄 횟수를 모두 썼어요")).toBeInTheDocument();
+    expect(onRemainingChange).toHaveBeenCalledWith(0);
+  });
+});
