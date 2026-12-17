@@ -21,7 +21,7 @@ export type ReadingPhase =
 const STATE_COPY: Record<string, { say: string; note: string; retry: boolean; tone: "calm" | "problem" }> = {
   exhausted: { say: "프리미엄 횟수를 모두 썼어요. 위의 풀이와 무료 풀이는 계속 볼 수 있어요.", note: "남은 횟수가 없어요", retry: false, tone: "calm" },
   busy: { say: "앞선 풀이를 아직 만들고 있어요. 끝난 뒤에 다시 눌러 주세요.", note: "횟수는 쓰지 않았어요", retry: true, tone: "calm" },
-  "no-content": { say: "풀이 문장은 검수 후 공개돼요. 문장이 공개되면 그때 보여 드릴게요.", note: "횟수는 쓰지 않았어요", retry: false, tone: "calm" },
+  "no-content": { say: "준비된 풀이 문장이 없어요. 문장이 생기면 그때 보여 드릴게요.", note: "횟수는 쓰지 않았어요", retry: false, tone: "calm" },
   unavailable: { say: "지금은 AI 풀이를 만들지 못했어요. 위의 풀이는 그대로 볼 수 있어요.", note: "횟수는 쓰지 않았어요", retry: true, tone: "problem" },
   network: { say: "연결이 끊겨서 AI 풀이를 받지 못했어요. 네트워크를 확인하고 다시 시도해 주세요.", note: "횟수가 줄었다면 새로 고친 뒤 확인해 주세요", retry: true, tone: "problem" },
   unauthorized: { say: "로그인이 만료됐어요. 다시 로그인한 뒤 시도해 주세요.", note: "횟수는 쓰지 않았어요", retry: false, tone: "problem" },

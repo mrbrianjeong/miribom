@@ -189,7 +189,7 @@ export function PremiumPanel({ source, credits, onRemainingChange, result, onOpe
                   <ReadingSections sections={instant} character={character} />
                 </>
               ) : (
-                <p className="rounded-xl bg-white/70 p-3 text-sm text-foreground/80 ring-1 ring-village-gold/60">풀이 문장은 검수 후 공개돼요</p>
+                <p className="rounded-xl bg-white/70 p-3 text-sm text-foreground/80 ring-1 ring-village-gold/60">준비된 풀이 문장이 없어요</p>
               )}
               {phase?.kind === "loading" && <LoadingState character={character} />}
               {phase?.kind === "failed" && (

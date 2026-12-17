@@ -22,7 +22,7 @@ import {
 } from "@/lib/saju";
 
 /** Shown where no reviewed sentence is available yet for a rule hit. */
-export const PENDING_TEXT = "이 풀이는 검수를 마친 뒤에 보여 드릴게요.";
+export const PENDING_TEXT = "이 항목은 준비된 풀이 문장이 없어요.";
 
 // BIRTH_REGIONS (screen) and PROVINCES (engine) list the same 17 regions in the same order.
 function toProvince(region: BirthRegion | null): Province | null {

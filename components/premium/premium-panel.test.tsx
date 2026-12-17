@@ -52,7 +52,7 @@ describe("PremiumPanel", () => {
     pending.months = pending.months.map((m) => ({ ...m, text: PENDING_TEXT }));
     pending.zodiac.text = PENDING_TEXT;
     render(<PremiumPanel source={source} credits={credits} onRemainingChange={noop} result={pending} />);
-    expect(screen.getByText("풀이 문장은 검수 후 공개돼요")).toBeInTheDocument();
+    expect(screen.getByText("준비된 풀이 문장이 없어요")).toBeInTheDocument();
     expect(askAi()).toBeDisabled();
   });
 

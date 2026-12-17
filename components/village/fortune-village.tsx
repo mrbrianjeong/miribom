@@ -31,6 +31,8 @@ type FortuneVillageProps = {
   onRestart?: () => void;
   /** Premium reading button. Omitted for guests and when no result is shown. */
   premium?: PremiumConfig;
+  /** "list" opens the full result first (right after a calculation); the village is one tap away. */
+  initialView?: "village" | "list";
   /** Extra content under the map (guests see the how-to here). */
   children?: React.ReactNode;
 };
@@ -53,12 +55,13 @@ export function FortuneVillage({
   saveRetryHref,
   onRestart,
   premium,
+  initialView = "village",
   children,
 }: FortuneVillageProps) {
   const [selected, setSelected] = useState<BuildingId | null>(null);
   const [sheetDrag, setSheetDrag] = useState(0);
   const dragStart = useRef<number | null>(null);
-  const [view, setView] = useState<"village" | "list">("village");
+  const [view, setView] = useState<"village" | "list">(initialView);
   const [remaining, setRemaining] = useState<number | null>(premium?.credits?.remaining ?? null);
 
   const signature = useMemo(

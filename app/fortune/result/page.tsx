@@ -44,6 +44,7 @@ export default async function FortuneResultPage() {
       result={snapshot.calculation.result}
       save="saved"
       storageKey="self"
+      initialView="list"
       history={historyOf(snapshot)}
       premium={{ source: { kind: 'saved' }, credits }}
     />

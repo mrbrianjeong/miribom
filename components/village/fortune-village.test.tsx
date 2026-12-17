@@ -107,7 +107,7 @@ describe("FortuneVillage", () => {
     fireEvent.click(building(/행운의 상점/));
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getAllByRole("button", { name: /카드 받기/ })[0]);
-    expect(within(dialog).getByText("풀이 문장은 검수 후 공개돼요")).toBeInTheDocument();
+    expect(within(dialog).getByText("준비된 풀이 문장이 없어요")).toBeInTheDocument();
     expect(within(dialog).queryByText(PENDING_TEXT)).not.toBeInTheDocument();
   });
 
@@ -156,7 +156,7 @@ describe("FortuneVillage", () => {
     fireEvent.click(screen.getByRole("button", { name: "내 사주 결과 보기" }));
     expect(await screen.findByRole("heading", { level: 2, name: "사주 원국" })).toBeInTheDocument();
     expect(screen.queryByText(PENDING_TEXT)).not.toBeInTheDocument();
-    expect(screen.getAllByText("풀이 문장은 검수 후 공개돼요").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("준비된 풀이 문장이 없어요").length).toBeGreaterThan(0);
     const firstBasis = pending.annual.findings[0].basis;
     expect(screen.getAllByText(firstBasis).length).toBeGreaterThan(0);
     for (const t of pending.themes) for (const b of t.basis) expect(screen.getAllByText(b).length).toBeGreaterThan(0);
