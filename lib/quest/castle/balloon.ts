@@ -94,7 +94,7 @@ function pop(s: BalloonState, sway = s.sway): BalloonState {
 
 export function stepBalloon(
   s: BalloonState,
-  input: { lift: boolean; dir: -1 | 0 | 1 },
+  input: { lift: boolean; dir: number },
   dt: number,
   cfg: BalloonCfg,
 ): BalloonState {

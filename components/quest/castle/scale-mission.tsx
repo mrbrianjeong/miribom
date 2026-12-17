@@ -17,17 +17,18 @@ import {
 } from "@/lib/quest/castle/scale";
 import { ClientOnly } from "./client-only";
 import { Frame } from "./frame";
-import { Pad } from "./pad";
 import { useActions } from "./use-actions";
-import { buzz, newSeed, useFrameLoop, useLater } from "./use-frame-loop";
+import { buzz, newSeed, useFinish, useFrameLoop, useLater } from "./use-frame-loop";
 
 const W = 360;
 const H = 420;
+/** 금화가 이만큼 쏟아지면(구간 밖) 이번 도전은 실패다. 맞힌 횟수는 그 안에서 유지된다. */
+const MAX_MISSES = 3;
 const G_TOP = 40;
 const G_H = 340;
 
 /** M03 저울 맞추기(3F 보물방): 금화를 쌓다가 표시 구간 안에서 놓는다. 3번 맞히면 금고가 열린다. */
-function ScaleMission({ difficulty, failures, reducedMotion, onSuccess, onFail }: MissionProps) {
+function ScaleMission({ input, difficulty, failures, reducedMotion, onSuccess, onFail }: MissionProps) {
   const easy = isEasy(difficulty);
   const cfg = scaleConfig(failures, difficulty);
   const [seed] = useState(newSeed);
@@ -37,18 +38,19 @@ function ScaleMission({ difficulty, failures, reducedMotion, onSuccess, onFail }
   const [view, setView] = useState<ScaleState>(first);
   const near = useRef(false);
   const later = useLater();
+  const finish = useFinish(onSuccess, onFail, reducedMotion);
 
   const commit = (s: ScaleState) => {
     sim.current = s;
     setView(s);
   };
 
-  const { press, release } = useActions({
+  useActions(input, {
     onPress: (a) => {
       if (a === "act" || a === "up" || a === "down") commit(startFill(sim.current));
     },
     onRelease: (a) => {
-      if (a === "act" || a === "up" || a === "down") handleResult(releaseFill(sim.current));
+      if ((a === "act" || a === "up" || a === "down") && sim.current.phase === "filling") handleResult(releaseFill(sim.current));
     },
   });
 
@@ -56,11 +58,9 @@ function ScaleMission({ difficulty, failures, reducedMotion, onSuccess, onFail }
     commit(s);
     if (s.phase !== "result") return;
     if (s.lastResult === "miss") buzz(80);
-    if (s.status === "won") later(reducedMotion ? 300 : 1000, onSuccess);
-    else {
-      if (s.lastResult === "miss") onFail();
-      later(reducedMotion ? 300 : 1000, () => commit(nextScaleAttempt(sim.current, rng.current, scaleConfig(failures, difficulty))));
-    }
+    if (s.status === "won") finish("success", 1000);
+    else if (s.misses >= MAX_MISSES) finish("fail", 1000);
+    else later(reducedMotion ? 300 : 1000, () => commit(nextScaleAttempt(sim.current, rng.current, cfg)));
   }
 
   useFrameLoop((dt) => {
@@ -95,16 +95,7 @@ function ScaleMission({ difficulty, failures, reducedMotion, onSuccess, onFail }
         : "누르고 있으면 금화가 쌓여요";
 
   return (
-    <Frame
-      title="저울 맞추기"
-      status={`${status} (${view.hits}/${SCALE_NEED_HITS})`}
-      keys="Space/Enter를 누르고 있으면 쌓이고, 표시 구간 안에서 놓으세요"
-      controls={
-        <Pad label="금화 쌓기 (누르고 있기)" className="h-16 text-lg" onDown={() => press("act")} onUp={() => release("act")}>
-          🪙 누르고 있기
-        </Pad>
-      }
-    >
+    <Frame status={`${status} (${view.hits}/${SCALE_NEED_HITS}, 쏟은 횟수 ${view.misses}/${MAX_MISSES})`}>
       <svg viewBox={`0 0 ${W} ${H}`} className="h-full w-full" role="img" aria-label="금화 무게 게이지. 표시된 구간 안에서 놓아야 합니다.">
         <rect x="70" y={G_TOP} width="56" height={G_H} rx="10" className="fill-card stroke-border" strokeWidth="3" />
         <rect

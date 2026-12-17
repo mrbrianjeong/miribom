@@ -15,9 +15,9 @@ import {
 } from "@/lib/quest/castle/stars";
 import { StarShape } from "./art";
 import { ClientOnly } from "./client-only";
-import { Frame } from "./frame";
+import { Frame, NIGHT_STAGE } from "./frame";
 import { useActions } from "./use-actions";
-import { useFrameLoop, useLater } from "./use-frame-loop";
+import { useFinish, useFrameLoop } from "./use-frame-loop";
 
 const W = 360;
 const H = 400;
@@ -25,7 +25,7 @@ const sx = (x: number) => 20 + x * (W - 40);
 const sy = (y: number) => 30 + y * (H - 70);
 
 /** M06 별자리 잇기(6F 별자리 천문대): 12개 별을 1월부터 12월까지 순서대로 잇는다. 시간 제한과 실패는 없다. */
-function StarsMission({ difficulty, reducedMotion, onSuccess }: MissionProps) {
+function StarsMission({ input, difficulty, reducedMotion, onSuccess, onFail }: MissionProps) {
   const easy = isEasy(difficulty);
   const [first] = useState(initStars);
   const sim = useRef<StarsState>(first);
@@ -34,7 +34,7 @@ function StarsMission({ difficulty, reducedMotion, onSuccess }: MissionProps) {
   const [now, setNow] = useState(0);
   const clock = useRef(0);
   const done = useRef(false);
-  const later = useLater();
+  const finish = useFinish(onSuccess, onFail, reducedMotion);
 
   const pick = (i: number) => {
     if (done.current) return;
@@ -43,11 +43,11 @@ function StarsMission({ difficulty, reducedMotion, onSuccess }: MissionProps) {
     setView(s);
     if (s.status === "won") {
       done.current = true;
-      later(reducedMotion ? 400 : 1300, onSuccess);
+      finish("success", 1300);
     }
   };
 
-  useActions({
+  useActions(input, {
     onPress: (a) => {
       if (a === "act") pick(cursor);
       else setCursor((c) => nearestStar(c, a));
@@ -70,7 +70,7 @@ function StarsMission({ difficulty, reducedMotion, onSuccess }: MissionProps) {
   const lines = STARS.slice(0, view.connected).map((p, i) => ({ p, q: STARS[i + 1], on: i + 1 < view.connected || view.status === "won" }));
 
   return (
-    <Frame title="별자리 잇기" status={status} keys="방향키로 별 고르기 · Enter로 잇기 · 별을 직접 눌러도 됩니다">
+    <Frame status={status} stageClass={NIGHT_STAGE}>
       <svg viewBox={`0 0 ${W} ${H}`} className="h-full w-full" role="group" aria-label="1월부터 12월까지 순서대로 이을 별 12개">
         <rect width={W} height={H} fill="oklch(0.22 0.04 270)" />
         {Array.from({ length: 28 }, (_, i) => (

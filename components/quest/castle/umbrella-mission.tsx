@@ -6,10 +6,9 @@ import { mulberry32 } from "@/lib/game/rng";
 import { isEasy } from "@/lib/quest/castle/common";
 import { initUmbrella, stepUmbrella, umbrellaConfig, type UmbrellaCfg, type UmbrellaState } from "@/lib/quest/castle/umbrella";
 import { ClientOnly } from "./client-only";
-import { Frame } from "./frame";
-import { LeftRightPad, Pad } from "./pad";
+import { Frame, SKY_STAGE } from "./frame";
 import { useActions } from "./use-actions";
-import { newSeed, useFrameLoop, useLater } from "./use-frame-loop";
+import { newSeed, useFinish, useFrameLoop } from "./use-frame-loop";
 
 const W = 360;
 const H = 420;
@@ -19,20 +18,17 @@ const px = (x: number) => 10 + x * (W - 20);
 const py = (y: number) => TOP + y * (GROUND - TOP);
 
 /** T2 우산 낙하: 누르는 동안 우산이 펼쳐진다. 상승 기류는 펼쳐서 타고 난기류는 접어서 지나가 표식에 내린다. */
-function UmbrellaMission({ difficulty, failures, reducedMotion, onSuccess, onFail }: MissionProps) {
+function UmbrellaMission({ input, difficulty, failures, reducedMotion, onSuccess, onFail }: MissionProps) {
   const easy = isEasy(difficulty);
-  const makeCfg = (f: number): UmbrellaCfg => umbrellaConfig(mulberry32(newSeed()), f, difficulty);
-  const [firstCfg] = useState(() => makeCfg(failures));
-  const cfgRef = useRef(firstCfg);
-  const [cfg, setCfg] = useState(firstCfg);
+  const [cfg] = useState<UmbrellaCfg>(() => umbrellaConfig(mulberry32(newSeed()), failures, difficulty));
   const [first] = useState(initUmbrella);
   const sim = useRef<UmbrellaState>(first);
   const [view, setView] = useState<UmbrellaState>(first);
   const toggled = useRef(false);
   const ended = useRef(false);
-  const later = useLater();
+  const finish = useFinish(onSuccess, onFail, reducedMotion);
 
-  const { held, press, release } = useActions({
+  const { isDown, tilt } = useActions(input, {
     onPress: (a) => {
       if ((a === "act" || a === "up") && easy) toggled.current = !toggled.current;
     },
@@ -40,27 +36,13 @@ function UmbrellaMission({ difficulty, failures, reducedMotion, onSuccess, onFai
 
   useFrameLoop((dt) => {
     if (ended.current) return;
-    const h = held.current;
-    const open = easy ? toggled.current : h.has("act") || h.has("up");
-    const dir = h.has("left") && !h.has("right") ? -1 : h.has("right") && !h.has("left") ? 1 : 0;
-    const s = stepUmbrella(sim.current, { open, dir }, dt, cfgRef.current);
+    const open = easy ? toggled.current : isDown("act") || isDown("up");
+    const s = stepUmbrella(sim.current, { open, dir: tilt() }, dt, cfg);
     sim.current = s;
     setView(s);
     if (s.status === "playing") return;
     ended.current = true;
-    later(reducedMotion ? 500 : 1400, () => {
-      if (s.status === "won") onSuccess();
-      else {
-        onFail();
-        const next = makeCfg(failures + 1);
-        cfgRef.current = next;
-        setCfg(next);
-        sim.current = initUmbrella();
-        toggled.current = false;
-        ended.current = false;
-        setView(sim.current);
-      }
-    });
+    finish(s.status === "won" ? "success" : "fail", 1400);
   });
 
   const status =
@@ -75,20 +57,8 @@ function UmbrellaMission({ difficulty, failures, reducedMotion, onSuccess, onFai
           : "우산 접음";
 
   return (
-    <Frame
-      title="우산 낙하"
-      status={status}
-      keys={easy ? "Space(또는 ↑)로 펼치기/접기 · ←/→ 방향" : "Space(또는 ↑)를 누르는 동안 펼침 · ←/→ 방향"}
-      controls={
-        <>
-          <LeftRightPad press={press} release={release} />
-          <Pad label={easy ? "우산 펼치기/접기" : "우산 펼치기 (누르고 있기)"} className="flex-[2]" onDown={() => press("act")} onUp={() => release("act")}>
-            ☂ {easy ? "펼치기/접기" : "누르는 동안 펼침"}
-          </Pad>
-        </>
-      }
-    >
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-full w-full" role="img" aria-label="우산을 타고 내려가 착지 표식에 내리는 화면">
+    <Frame status={status} stageClass={SKY_STAGE}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-full w-full overflow-visible" role="img" aria-label="우산을 타고 내려가 착지 표식에 내리는 화면">
         <rect width={W} height={H} className="fill-sky-100 dark:fill-sky-950" />
         {cfg.zones.map((z, i) => {
           const x0 = z.kind === "turbulence" ? 0 : px(z.x - z.w / 2);
@@ -110,7 +80,7 @@ function UmbrellaMission({ difficulty, failures, reducedMotion, onSuccess, onFai
           );
         })}
         {/* 지면과 착지 표식 */}
-        <rect x="0" y={GROUND} width={W} height={H - GROUND} className="fill-muted" />
+        <rect x="0" y={GROUND} width={W} height={400} className="fill-muted" />
         <rect x={px(cfg.targetX - cfg.halfW)} y={GROUND - 4} width={px(cfg.targetX + cfg.halfW) - px(cfg.targetX - cfg.halfW)} height="10" rx="5" className="fill-primary" />
         <text x={px(cfg.targetX)} y={GROUND + 24} textAnchor="middle" className="fill-primary text-[12px] font-bold">
           착지

@@ -8,30 +8,27 @@ import { ELEMENT_KO, booksConfig, initBooks, moveCursor, setCursor, stepBooks, t
 import { ELEMENT_COLOR, ElementShape } from "./art";
 import { ClientOnly } from "./client-only";
 import { Frame } from "./frame";
-import { LeftRightPad } from "./pad";
 import { useActions } from "./use-actions";
-import { newSeed, useFrameLoop, useLater } from "./use-frame-loop";
+import { newSeed, useFinish, useFrameLoop } from "./use-frame-loop";
 
 const W = 360;
 const H = 420;
 const SHELF_Y = 330;
 const BOOK_TOP = 30;
-
 const shelfX = (i: number) => 36 + i * 72;
 
 /** M02 오행 책 분류(2F 두루마리 서고): 떨어지는 두루마리를 알맞은 오행 책장으로 보낸다. */
-function BooksMission({ difficulty, failures, reducedMotion, onSuccess, onFail }: MissionProps) {
+function BooksMission({ input, difficulty, failures, reducedMotion, onSuccess, onFail }: MissionProps) {
   const easy = isEasy(difficulty);
   const cfg = booksConfig(failures, difficulty);
-  const [seed] = useState(newSeed);
-  const rng = useRef(mulberry32(seed));
+  const rng = useRef(mulberry32(newSeed()));
   const [first] = useState(initBooks);
   const sim = useRef<BooksState>(first);
   const [view, setView] = useState<BooksState>(first);
+  const finish = useFinish(onSuccess, onFail, reducedMotion);
   const ended = useRef(false);
-  const later = useLater();
 
-  const { press, release } = useActions({
+  useActions(input, {
     onPress: (a) => {
       if (ended.current) return;
       if (a === "left") sim.current = moveCursor(sim.current, -1);
@@ -47,30 +44,15 @@ function BooksMission({ difficulty, failures, reducedMotion, onSuccess, onFail }
     setView(s);
     if (s.status === "playing") return;
     ended.current = true;
-    later(reducedMotion ? 400 : 1200, () => {
-      if (s.status === "won") onSuccess();
-      else {
-        onFail();
-        rng.current = mulberry32(newSeed());
-        sim.current = initBooks();
-        ended.current = false;
-        setView(sim.current);
-      }
-    });
+    finish(s.status === "won" ? "success" : "fail");
   });
 
   const lowest = view.books.reduce<(typeof view.books)[number] | null>((m, b) => (!m || b.y > m.y ? b : m), null);
   const cursorX = shelfX(view.cursor);
-  const status =
-    view.status === "won" ? "서고 정리 끝!" : view.status === "lost" ? "책이 흩어졌어요. 다시!" : `맞힌 책 ${view.correct}/${cfg.needCorrect} · 틀린 책 ${view.wrong}`;
+  const status = view.status === "won" ? "서고 정리 끝!" : view.status === "lost" ? "책이 흩어졌어요. 다시!" : `맞힌 책 ${view.correct}/${cfg.needCorrect} · 틀린 책 ${view.wrong}`;
 
   return (
-    <Frame
-      title="오행 책 분류"
-      status={status}
-      keys="←/→ 책장 고르기 · 책장을 눌러도 됩니다 · 목 화 토 금 수"
-      controls={<LeftRightPad press={press} release={release} />}
-    >
+    <Frame status={status}>
       <svg viewBox={`0 0 ${W} ${H}`} className="h-full w-full" role="img" aria-label="떨어지는 두루마리를 오행 책장에 넣는 화면">
         <rect x="150" y={BOOK_TOP - 10} width="60" height={SHELF_Y - BOOK_TOP + 10} rx="8" className="fill-muted" />
         {view.books.map((b) => {
@@ -89,52 +71,31 @@ function BooksMission({ difficulty, failures, reducedMotion, onSuccess, onFail }
             </g>
           );
         })}
-        {easy && lowest ? (
-          <line
-            x1="180"
-            y1={BOOK_TOP + lowest.y * (SHELF_Y - BOOK_TOP - 20)}
-            x2={shelfX(lowest.element)}
-            y2={SHELF_Y - 4}
-            className="stroke-primary"
-            strokeWidth="2"
-            strokeDasharray="5 5"
-          />
-        ) : null}
-        {ELEMENT_KO.map((name, i) => {
-          const active = i === view.cursor;
-          return (
-            <g
-              key={name}
-              role="button"
-              tabIndex={-1}
-              aria-label={`${name} 책장`}
-              onPointerDown={() => {
-                if (ended.current) return;
-                sim.current = setCursor(sim.current, i);
-                setView(sim.current);
-              }}
-              className="cursor-pointer"
-            >
-              <rect
-                x={shelfX(i) - 31}
-                y={SHELF_Y}
-                width="62"
-                height="76"
-                rx="8"
-                className={active ? "fill-card stroke-primary" : "fill-card stroke-border"}
-                strokeWidth={active ? 4 : 2}
-              />
-              <rect x={shelfX(i) - 31} y={SHELF_Y} width="62" height="12" rx="6" style={{ fill: ELEMENT_COLOR[i] }} />
-              <g transform={`translate(${shelfX(i)} ${SHELF_Y + 34})`} style={{ color: ELEMENT_COLOR[i] }}>
-                <ElementShape element={i} size={11} />
-              </g>
-              <text x={shelfX(i)} y={SHELF_Y + 64} textAnchor="middle" className="fill-foreground text-[16px] font-bold">
-                {name}
-              </text>
-              {easy && lowest?.element === i ? <circle cx={shelfX(i)} cy={SHELF_Y + 38} r="30" fill="none" className="stroke-primary" strokeWidth="2" strokeDasharray="4 4" /> : null}
+        {easy && lowest ? <line x1="180" y1={BOOK_TOP + lowest.y * (SHELF_Y - BOOK_TOP - 20)} x2={shelfX(lowest.element)} y2={SHELF_Y - 4} className="stroke-primary" strokeWidth="2" strokeDasharray="5 5" /> : null}
+        {ELEMENT_KO.map((name, i) => (
+          <g
+            key={name}
+            role="button"
+            tabIndex={-1}
+            aria-label={`${name} 책장`}
+            onPointerDown={() => {
+              if (ended.current) return;
+              sim.current = setCursor(sim.current, i);
+              setView(sim.current);
+            }}
+            className="cursor-pointer"
+          >
+            <rect x={shelfX(i) - 31} y={SHELF_Y} width="62" height="76" rx="8" className={i === view.cursor ? "fill-card stroke-primary" : "fill-card stroke-border"} strokeWidth={i === view.cursor ? 4 : 2} />
+            <rect x={shelfX(i) - 31} y={SHELF_Y} width="62" height="12" rx="6" style={{ fill: ELEMENT_COLOR[i] }} />
+            <g transform={`translate(${shelfX(i)} ${SHELF_Y + 34})`} style={{ color: ELEMENT_COLOR[i] }}>
+              <ElementShape element={i} size={11} />
             </g>
-          );
-        })}
+            <text x={shelfX(i)} y={SHELF_Y + 64} textAnchor="middle" className="fill-foreground text-[16px] font-bold">
+              {name}
+            </text>
+            {easy && lowest?.element === i ? <circle cx={shelfX(i)} cy={SHELF_Y + 38} r="30" fill="none" className="stroke-primary" strokeWidth="2" strokeDasharray="4 4" /> : null}
+          </g>
+        ))}
         <polygon points={`${cursorX - 8},${SHELF_Y - 14} ${cursorX + 8},${SHELF_Y - 14} ${cursorX},${SHELF_Y - 4}`} className="fill-primary" />
       </svg>
     </Frame>

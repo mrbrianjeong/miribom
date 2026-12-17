@@ -7,10 +7,9 @@ import { timeStretch } from "@/lib/quest/castle/common";
 import { ZIP_LANES, initZip, moveLane, setLane, stepZip, zipConfig, type ZipCfg, type ZipState } from "@/lib/quest/castle/zipline";
 import { Bird, Heart } from "./art";
 import { ClientOnly } from "./client-only";
-import { Frame } from "./frame";
-import { LeftRightPad } from "./pad";
+import { Frame, SKY_STAGE } from "./frame";
 import { useActions } from "./use-actions";
-import { buzz, newSeed, useFrameLoop, useLater } from "./use-frame-loop";
+import { buzz, newSeed, useFinish, useFrameLoop } from "./use-frame-loop";
 
 const W = 360;
 const H = 420;
@@ -19,19 +18,16 @@ const FAR_Y = 70;
 const laneX = (l: number) => 90 + l * 90;
 
 /** T1 집라인 활강: 줄 위 3개 레인을 옮겨 가며 새와 깃발을 피한다. */
-function ZiplineMission({ difficulty, failures, reducedMotion, onSuccess, onFail }: MissionProps) {
-  const makeCfg = (f: number): ZipCfg => zipConfig(mulberry32(newSeed()), f, difficulty, reducedMotion);
-  const [firstCfg] = useState(() => makeCfg(failures));
-  const cfgRef = useRef<ZipCfg>(firstCfg);
-  const [cfg, setCfg] = useState<ZipCfg>(firstCfg);
-  const [first] = useState(() => initZip(firstCfg));
+function ZiplineMission({ input, difficulty, failures, reducedMotion, onSuccess, onFail }: MissionProps) {
+  const [cfg] = useState<ZipCfg>(() => zipConfig(mulberry32(newSeed()), failures, difficulty, reducedMotion));
+  const [first] = useState(() => initZip(cfg));
   const sim = useRef<ZipState>(first);
   const [view, setView] = useState<ZipState>(first);
   const ended = useRef(false);
-  const later = useLater();
+  const finish = useFinish(onSuccess, onFail, reducedMotion);
   const lead = 1.8 * timeStretch(reducedMotion);
 
-  const { press, release } = useActions({
+  useActions(input, {
     onPress: (a) => {
       if (ended.current) return;
       if (a === "left") sim.current = moveLane(sim.current, -1);
@@ -42,24 +38,13 @@ function ZiplineMission({ difficulty, failures, reducedMotion, onSuccess, onFail
   useFrameLoop((dt) => {
     if (ended.current) return;
     const prev = sim.current;
-    const s = stepZip(prev, dt, cfgRef.current);
+    const s = stepZip(prev, dt, cfg);
     sim.current = s;
     setView(s);
     if (s.hits > prev.hits) buzz(60);
     if (s.status === "playing") return;
     ended.current = true;
-    later(reducedMotion ? 400 : 1200, () => {
-      if (s.status === "won") onSuccess();
-      else {
-        onFail();
-        const next = makeCfg(failures + 1);
-        cfgRef.current = next;
-        setCfg(next);
-        sim.current = initZip(next);
-        ended.current = false;
-        setView(sim.current);
-      }
-    });
+    finish(s.status === "won" ? "success" : "fail");
   });
 
   const visible = cfg.obstacles.filter((o) => !view.resolved.includes(o.id) && o.t - view.t < lead && o.t - view.t > -0.3);
@@ -69,12 +54,7 @@ function ZiplineMission({ difficulty, failures, reducedMotion, onSuccess, onFail
     view.status === "won" ? "항구에 도착!" : view.status === "lost" ? "손잡이를 놓쳤어요. 다시!" : `보석 ${view.gems} · 남은 길 ${Math.round((1 - progress) * 100)}%`;
 
   return (
-    <Frame
-      title="집라인 활강"
-      status={status}
-      keys="←/→(A/D)로 레인 옮기기 · 화면의 좌우를 눌러도 됩니다"
-      controls={<LeftRightPad press={press} release={release} />}
-    >
+    <Frame status={status} stageClass={SKY_STAGE}>
       <svg
         viewBox={`0 0 ${W} ${H}`}
         className="h-full w-full touch-none"
