@@ -1,0 +1,11 @@
+# Gitignored local files copied into new worktrees (gitignore syntax).
+# Only files that match here AND are ignored by git are copied.
+
+# Environment variables (.env.local etc.)
+.env*
+
+# Supabase CLI project link
+supabase/.temp/
+
+# Vercel CLI project link
+.vercel/
