@@ -7,14 +7,22 @@ import type { StyleCard } from "./characters";
 import { commitCredit, releaseCredit, reserveCredit } from "./credits";
 import type { ReadingFacts } from "./facts";
 import { type GenerateResult, PremiumGenerationError } from "./openrouter";
+import { buildPreparedReading } from "./prepared";
 import type { ReadingSection } from "./validate";
 
 export type PremiumReadingResponse =
-  | { status: "ok"; character: { id: string; name: string }; sections: ReadingSection[]; remaining: number }
+  | {
+      status: "ok";
+      /** "ai" was written by the model and cost one credit. "prepared" is the hand-written fallback and cost none. */
+      source: "ai" | "prepared";
+      character: { id: string; name: string };
+      sections: ReadingSection[];
+      remaining: number;
+    }
   | { status: "exhausted" }
   | { status: "busy" }
   | { status: "no-content" }
-  /** The models could not produce a valid reading. No credit was spent. */
+  /** The reservation could not be made. No credit was spent. */
   | { status: "unavailable" }
   | { status: "unauthorized" }
   | { status: "invalid-input"; message: string };
@@ -42,12 +50,21 @@ export async function runPremiumReading(args: {
   } catch (e) {
     await releaseCredit(supabase, reservation.token).catch(() => undefined);
     console.error("[premium] generation failed:", e instanceof PremiumGenerationError ? e.kind : "unexpected");
-    return { status: "unavailable" };
+    // The AI reading is not available, so read the prepared one (the engine's own sentences in
+    // hand-written framing). It is free: the credit stays unspent.
+    return {
+      status: "ok",
+      source: "prepared",
+      character: { id: character.id, name: character.name },
+      sections: buildPreparedReading(facts, character.id),
+      remaining: reservation.remaining,
+    };
   }
 
   const remaining = await commitCredit(supabase, reservation.token).catch(() => null);
   return {
     status: "ok",
+    source: "ai",
     character: { id: character.id, name: character.name },
     sections: generated.sections,
     // If the commit answer was lost the reading is still delivered; the count is refreshed on the next load.

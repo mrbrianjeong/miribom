@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { BotIcon, ChevronLeftIcon, ChevronRightIcon, ListIcon, MessageSquareIcon } from "lucide-react";
+import { BookOpenIcon, BotIcon, ChevronLeftIcon, ChevronRightIcon, ListIcon, MessageSquareIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -76,7 +76,7 @@ export function PremiumReadingDialog({ phase, character, onClose, onRetry }: Pro
         {phase?.kind === "failed" && <StateBubble character={character} status={phase.response.status} onRetry={onRetry} onClose={onClose} />}
         {phase?.kind === "done" && (
           <>
-            <AiNotice />
+            <ReadingNotice source={phase.response.source} />
             <ReadingBody response={phase.response} character={character} onClose={onClose} />
           </>
         )}
@@ -164,7 +164,20 @@ function StateBubble({
 }
 
 /** Top of every reading: the voice is a fictional character, not a real person. */
-function AiNotice() {
+function ReadingNotice({ source }: { source: "ai" | "prepared" }) {
+  if (source === "prepared") {
+    return (
+      <div className="flex items-start gap-3 rounded-xl bg-village-panel px-4 py-3 ring-2 ring-village-gold/70">
+        <BookOpenIcon aria-hidden className="mt-0.5 size-5 shrink-0 text-village-plum" />
+        <div className="flex flex-col gap-0.5">
+          <p className="text-base font-semibold text-village-plum">준비된 낭독으로 읽어 드려요</p>
+          <p className="break-keep text-sm/relaxed text-foreground/80">
+            지금은 AI 낭독을 쓸 수 없어서 미리 준비한 대사로 읽어요. 풀이 내용은 같고, 횟수는 쓰지 않았어요. 캐릭터의 가상 낭독이며 실제 인물의 말이 아니에요.
+          </p>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="flex items-start gap-3 rounded-xl bg-village-panel px-4 py-3 ring-2 ring-village-gold/70">
       <BotIcon aria-hidden className="mt-0.5 size-5 shrink-0 text-village-plum" />
@@ -199,7 +212,9 @@ function ReadingBody({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-2">
-        <p className="rounded-full bg-village-panel px-3 py-1 text-sm font-medium">남은 횟수 {response.remaining}회</p>
+        <p className="rounded-full bg-village-panel px-3 py-1 text-sm font-medium">
+          남은 횟수 {response.remaining}회{response.source === "prepared" ? " (그대로예요)" : ""}
+        </p>
         <Button variant="outline" className="h-9 px-3 text-sm" onClick={() => setMode(mode === "dialogue" ? "scroll" : "dialogue")}>
           {mode === "dialogue" ? (
             <>

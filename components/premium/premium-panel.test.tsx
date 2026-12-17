@@ -13,6 +13,7 @@ afterEach(cleanup);
 const source = { kind: "saved" } as const;
 const ok: PremiumReadingResponse = {
   status: "ok",
+  source: "ai",
   character: { id: "somi", name: "솜이" },
   remaining: 6,
   sections: [
@@ -106,5 +107,16 @@ describe("PremiumPanel", () => {
     expect(screen.getByText(/가입하면 10회를 받아요/)).toBeInTheDocument();
     expect(screen.getByText(/풀이를 만들지 못하면 쓰지 않아요/)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "개인정보는 보내지 않아요" })).toBeInTheDocument();
+  });
+
+  test("준비된 낭독이면 AI 대신 준비된 낭독 고지를 보이고 횟수가 그대로라고 알려 준다", async () => {
+    const request = vi.fn().mockResolvedValue({ ...ok, source: "prepared", remaining: 7 });
+    render(<PremiumPanel source={source} credits={{ granted: 10, remaining: 7 }} onRemainingChange={() => undefined} request={request} />);
+    fireEvent.click(screen.getByRole("button", { name: "프리미엄 풀이 듣기" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(await within(dialog).findByText("준비된 낭독으로 읽어 드려요")).toBeInTheDocument();
+    expect(within(dialog).queryByText("AI가 만든 가상 낭독이에요")).not.toBeInTheDocument();
+    expect(within(dialog).getByText(/횟수는 쓰지 않았어요/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/남은 횟수 7회/)).toBeInTheDocument();
   });
 });
