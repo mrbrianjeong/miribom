@@ -12,7 +12,7 @@ type ResultSectionProps = {
 export function ResultSection({ id, title, description, action, children }: ResultSectionProps) {
   const headingId = `${id}-heading`;
   return (
-    <section id={id} aria-labelledby={headingId} className="scroll-mt-16">
+    <section id={id} aria-labelledby={headingId} className="scroll-mt-14 md:scroll-mt-6">
       <Card>
         <CardHeader>
           <CardTitle id={headingId} role="heading" aria-level={2} className="text-base">

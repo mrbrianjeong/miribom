@@ -48,6 +48,7 @@ Source: `components/ui`. Update this section when it changes.
 ## Rejected patterns
 
 - Rebuilding Button, Field, Card, Dialog and other stock UI as custom markup → [ui-composition](docs/decisions/ui-composition.md)
+- 마을 화면(`components/village`)의 지도 면은 `--village-*` 팔레트 토큰을 쓴다. 그 안의 건물 라벨과 카드는 여전히 shadcn 컴포넌트와 의미 토큰으로 만든다. 모달은 `components/ui/dialog.tsx`를 쓴다. 에셋 출처는 [game-assets](docs/game-assets.md).
 - Per-screen arbitrary colors instead of semantic tokens → [ui-composition](docs/decisions/ui-composition.md)
 - Latin-first fonts (Inter, Geist) for body text → [typography](docs/decisions/typography.md)
 - Loading Pretendard as a single full woff2 file → [typography](docs/decisions/typography.md)
