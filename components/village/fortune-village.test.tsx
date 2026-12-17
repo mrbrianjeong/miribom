@@ -162,22 +162,29 @@ describe("FortuneVillage", () => {
     for (const t of pending.themes) for (const b of t.basis) expect(screen.getAllByText(b).length).toBeGreaterThan(0);
   });
 
-  test("프리미엄 설정이 있으면 마을과 전체 결과 목록 양쪽에 버튼과 남은 횟수가 보인다", async () => {
+  test("프리미엄 설정이 있으면 마을에는 짧은 카드가, 결과 화면에는 일반 풀이 바로 뒤에 프리미엄 풀이가 이어진다", async () => {
     const premium = { source: { kind: "saved" as const }, credits: { granted: 10, used: 3, remaining: 7 } };
     render(<FortuneVillage access="ready" result={result} premium={premium} />);
 
-    expect(screen.getByRole("button", { name: "프리미엄 풀이 듣기" })).toBeEnabled();
-    expect(screen.getByText("10회 중 7회")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "AI로 다시 풀어 보기" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /프리미엄 풀이 보기/ }));
 
-    fireEvent.click(building(/나의 집/));
-    expect(await screen.findByText(/카드 3장 이상 모으면 열려요/)).toBeInTheDocument();
+    // The free sections come first, then the premium reading, all on one screen.
+    const zodiac = await screen.findByRole("heading", { level: 2, name: /띠/ });
+    const premiumTitle = screen.getByRole("heading", { level: 2, name: "프리미엄 풀이" });
+    expect(zodiac.compareDocumentPosition(premiumTitle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "사주 원국" })).toBeInTheDocument();
+    expect(screen.getByText("바로 보는 캐릭터 풀이예요")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "AI로 다시 풀어 보기" })).toBeEnabled();
+    expect(screen.getByText("10회 중 7회")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   test("손님과 프리미엄 설정이 없는 화면에는 프리미엄 버튼이 없다", () => {
     render(<FortuneVillage access="guest" />);
-    expect(screen.queryByRole("button", { name: "프리미엄 풀이 듣기" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "프리미엄 풀이 보기" })).not.toBeInTheDocument();
     cleanup();
     render(<FortuneVillage access="ready" result={result} />);
-    expect(screen.queryByRole("button", { name: "프리미엄 풀이 듣기" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "프리미엄 풀이 보기" })).not.toBeInTheDocument();
   });
 });

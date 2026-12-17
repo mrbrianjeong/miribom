@@ -1,11 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
-import { ScrollTextIcon } from "lucide-react";
+import { ScrollTextIcon, XIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogClose, DialogContent } from "@/components/ui/dialog";
 
 import { EntertainmentNotice, FortuneResultView } from "../fortune/fortune-result-view";
 import { PremiumPanel, type PremiumConfig } from "../premium/premium-panel";
@@ -56,6 +56,8 @@ export function FortuneVillage({
   children,
 }: FortuneVillageProps) {
   const [selected, setSelected] = useState<BuildingId | null>(null);
+  const [sheetDrag, setSheetDrag] = useState(0);
+  const dragStart = useRef<number | null>(null);
   const [view, setView] = useState<"village" | "list">("village");
   const [remaining, setRemaining] = useState<number | null>(premium?.credits?.remaining ?? null);
 
@@ -95,14 +97,23 @@ export function FortuneVillage({
     return open;
   }, [collected, completed]);
 
+  const panelCredits = premium?.credits && remaining !== null ? { granted: premium.credits.granted, remaining } : null;
+  // Result screen: the premium reading is right there under the free one.
   const premiumPanel =
+    premium && access === "ready" && result ? (
+      <PremiumPanel source={premium.source} credits={panelCredits} onRemainingChange={setRemaining} result={result} />
+    ) : null;
+  // Village home: a short card that leads to it.
+  const homePremium =
     premium && access === "ready" && result ? (
       <PremiumPanel
         source={premium.source}
-        credits={
-          premium.credits && remaining !== null ? { granted: premium.credits.granted, remaining } : null
-        }
+        credits={panelCredits}
         onRemainingChange={setRemaining}
+        onOpen={() => {
+          setView("list");
+          window.setTimeout(() => document.getElementById("premium")?.scrollIntoView?.({ block: "start" }), 60);
+        }}
       />
     ) : null;
 
@@ -162,15 +173,47 @@ export function FortuneVillage({
           tarot={tarot}
         />
 
-        {premiumPanel}
+        {homePremium}
         {children}
         <EntertainmentNotice />
       </div>
 
       <Dialog open={room !== null} onOpenChange={(open) => !open && setSelected(null)}>
         <DialogContent
-          className="max-h-[88dvh] overflow-y-auto bg-linear-to-b from-village-panel to-village-panel-soft ring-2 ring-village-gold/70 max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:max-w-full max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-b-none sm:max-w-2xl"
+          showCloseButton={false}
+          style={{ transform: sheetDrag ? `translateY(${sheetDrag}px)` : undefined, transition: sheetDrag ? "none" : undefined }}
+          className="flex max-h-[88dvh] flex-col gap-0 overflow-hidden bg-linear-to-b from-village-panel to-village-panel-soft p-0 ring-2 ring-village-gold/70 max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:max-w-full max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-b-none sm:max-w-2xl"
         >
+          {/* The grip and the close button stay put while the room scrolls under them. Pull the grip down to close. */}
+          <div
+            onPointerDown={(e) => {
+              if ((e.target as HTMLElement).closest("button")) return;
+              dragStart.current = e.clientY;
+              e.currentTarget.setPointerCapture(e.pointerId);
+            }}
+            onPointerMove={(e) => {
+              if (dragStart.current !== null) setSheetDrag(Math.max(0, e.clientY - dragStart.current));
+            }}
+            onPointerUp={() => {
+              const close = sheetDrag > 80;
+              dragStart.current = null;
+              setSheetDrag(0);
+              if (close) setSelected(null);
+            }}
+            onPointerCancel={() => {
+              dragStart.current = null;
+              setSheetDrag(0);
+            }}
+            className="relative flex h-11 shrink-0 touch-none items-center justify-center sm:h-10"
+          >
+            <span aria-hidden className="h-1.5 w-12 rounded-full bg-village-gold/70 sm:hidden" />
+            <DialogClose render={<Button variant="ghost" size="icon" className="absolute top-1 right-2 size-10" />}>
+              <XIcon />
+              <span className="sr-only">Close</span>
+            </DialogClose>
+          </div>
+          <div key={selected} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 pb-6">
+
           {room && (
             <BuildingRoom
               building={room}
@@ -192,6 +235,7 @@ export function FortuneVillage({
               }}
             />
           )}
+          </div>
         </DialogContent>
       </Dialog>
     </main>
