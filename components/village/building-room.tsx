@@ -11,7 +11,7 @@ import { HistoryList } from "../fortune/history-list";
 import type { FortuneHistoryItem, FortuneResult, SaveStatus } from "../fortune/types";
 import { FortuneCard } from "./fortune-card";
 import { buildCard } from "./village-cards";
-import { type Building, type CardId, TAROT_ART, TAROT_BASE } from "./village-data";
+import { type Building, type CardId, ROOM_ART, TAROT_ART, TAROT_BASE } from "./village-data";
 
 export type VillageAccess = "guest" | "needs-input" | "ready";
 
@@ -60,6 +60,14 @@ export function BuildingRoom({
 
   return (
     <div className="flex flex-col gap-4">
+      {ROOM_ART[building.id] && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={ROOM_ART[building.id]!.src}
+          alt={ROOM_ART[building.id]!.alt}
+          className="aspect-[1000/394] w-full rounded-xl object-cover"
+        />
+      )}
       <DialogHeader className="flex-row items-center gap-3 pr-8">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={building.guide.src} alt={building.guide.alt} className="size-16 shrink-0 rounded-full bg-muted object-cover object-top" />

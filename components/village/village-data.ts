@@ -60,7 +60,7 @@ export const BUILDINGS: Building[] = [
     id: "shop",
     name: "행운의 상점",
     topic: "재물 · 커리어",
-    guide: { name: "리브", src: "/game/guides/liv.webp", alt: "상점 안내자 리브" },
+    guide: { name: "미나미", src: "/game/guides/minami.webp", alt: "상점 안내자 미나미" },
     cards: ["wealth", "career"],
     phone: { x: 22, y: 30 },
     pc: { x: 22, y: 36 },
@@ -88,7 +88,7 @@ export const BUILDINGS: Building[] = [
     id: "observatory",
     name: "별빛 전망대",
     topic: "12개월 월운",
-    guide: { name: "미나미", src: "/game/guides/minami.webp", alt: "전망대 안내자 미나미" },
+    guide: { name: "리브", src: "/game/guides/liv.webp", alt: "전망대 안내자 리브" },
     cards: ["months"],
     phone: { x: 22, y: 72 },
     pc: { x: 22, y: 68 },
@@ -154,3 +154,12 @@ export const TAROT_ART: Record<CardId, { file: string; name: string }> = {
   zodiac: { file: "strength", name: "Strength" },
 };
 export const TAROT_BASE = "/game/tarot";
+
+/** Interior illustration shown at the top of a building dialog. */
+export const ROOM_ART: Partial<Record<BuildingId, { src: string; alt: string }>> = {
+  library: { src: "/game/scenes/room-library.webp", alt: "책과 별빛이 가득한 운명의 도서관 안" },
+  observatory: { src: "/game/scenes/room-observatory.webp", alt: "별자리 돔 아래의 별빛 전망대 안" },
+  atelier: { src: "/game/scenes/room-atelier.webp", alt: "색색의 옷과 천이 있는 컬러 공방 안" },
+  cafe: { src: "/game/scenes/room-cafe.webp", alt: "디저트와 작은 무대가 있는 카페 안" },
+  home: { src: "/game/scenes/room-home.webp", alt: "아늑한 나의 집 안" },
+};
