@@ -65,4 +65,15 @@ describe("FortuneResultView", () => {
     );
     expect(screen.getByText(/지인 결과는 저장하지 않아요/)).toBeInTheDocument();
   });
+
+  test("프리미엄 카드는 요약 카드 바로 아래에 놓인다", () => {
+    render(
+      <FortuneResultView
+        state={{ status: "ready", result: buildDummyResult(), save: "saved" }}
+        premiumSlot={<section aria-label="프리미엄 슬롯" />}
+      />,
+    );
+    const slot = screen.getByRole("region", { name: "프리미엄 슬롯" });
+    expect(slot.previousElementSibling?.textContent).toContain("2027");
+  });
 });

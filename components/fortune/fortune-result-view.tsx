@@ -30,9 +30,18 @@ type FortuneResultViewProps = {
   onRestart?: () => void;
   /** When set, a "마을로 돌아가기" button returns to the village map. */
   onBack?: () => void;
+  /** Premium reading card, shown under the header. */
+  premiumSlot?: React.ReactNode;
 };
 
-export function FortuneResultView({ state, inputHref = "/fortune", saveRetryHref, onRestart, onBack }: FortuneResultViewProps) {
+export function FortuneResultView({
+  state,
+  inputHref = "/fortune",
+  saveRetryHref,
+  onRestart,
+  onBack,
+  premiumSlot,
+}: FortuneResultViewProps) {
   return (
     <main className="flex flex-1 flex-col items-center px-4 pb-8 pt-4 md:px-6 md:py-12">
       <div className="flex w-full max-w-3xl flex-col gap-4">
@@ -47,6 +56,7 @@ export function FortuneResultView({ state, inputHref = "/fortune", saveRetryHref
           saveRetryHref={saveRetryHref}
           onRestart={onRestart}
           onBack={onBack}
+          premiumSlot={premiumSlot}
         />
       )}
     </main>
@@ -144,6 +154,7 @@ function ReadyState({
   saveRetryHref,
   onRestart,
   onBack,
+  premiumSlot,
 }: {
   result: FortuneResult;
   save: SaveStatus;
@@ -151,6 +162,7 @@ function ReadyState({
   saveRetryHref?: string;
   onRestart?: () => void;
   onBack?: () => void;
+  premiumSlot?: React.ReactNode;
 }) {
   const currentLuck = result.luck.currentIndex === null ? null : result.luck.pillars[result.luck.currentIndex];
   return (
@@ -160,6 +172,7 @@ function ReadyState({
       <div className="flex min-w-0 flex-col gap-4">
         <ResultHeader result={result} inputHref={inputHref} onRestart={onRestart} onBack={onBack} />
         <SummaryCard result={result} />
+        {premiumSlot}
         <EntertainmentNotice />
         <SaveStatusNotice save={save} saveRetryHref={saveRetryHref} />
         {/* Order on every width: 원국 → (보정·대운) → 세운 → 테마 → 월운 → 띠 */}

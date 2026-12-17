@@ -4,7 +4,11 @@ import { redirect } from 'next/navigation'
 import { FortuneResultView } from '@/components/fortune/fortune-result-view'
 import { FortuneVillage } from '@/components/village/fortune-village'
 import { historyOf, loadSelfFortune } from '@/lib/fortune/self-history'
+import { loadCredits } from '@/lib/premium/credits'
 import { createClient } from '@/lib/supabase/server'
+
+// The premium reading calls an LLM from a server action on this page.
+export const maxDuration = 90
 
 export const metadata: Metadata = {
   title: '2027 신년 운세 결과',
@@ -32,6 +36,8 @@ export default async function FortuneResultPage() {
     return <FortuneResultView state={{ status: 'calc-failed', reason: snapshot.calculation.error }} />
   }
 
+  const credits = await loadCredits(supabase)
+
   return (
     <FortuneVillage
       access="ready"
@@ -39,6 +45,7 @@ export default async function FortuneResultPage() {
       save="saved"
       storageKey="self"
       history={historyOf(snapshot)}
+      premium={{ source: { kind: 'saved' }, credits }}
     />
   )
 }
