@@ -127,22 +127,64 @@ describe("FortuneVillage", () => {
     expect(screen.getByRole("heading", { level: 1, name: /미리봄 마을/ })).toBeInTheDocument();
   });
 
-  test("프리미엄 설정이 있으면 마을과 전체 결과 목록 양쪽에 버튼과 남은 횟수가 보인다", async () => {
+  test("계산이 끝나면 카드를 하나도 안 받아도 내 사주 결과 보기 버튼이 있고, 누르면 원국 표가 보인다", async () => {
+    render(<FortuneVillage access="ready" result={result} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "내 사주 결과 보기" }));
+    expect(await screen.findByRole("heading", { level: 2, name: "사주 원국" })).toBeInTheDocument();
+    expect(screen.getAllByRole("columnheader", { name: "일주" }).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: "마을로 돌아가기" }));
+    expect(screen.getByRole("button", { name: "내 사주 결과 보기" })).toBeInTheDocument();
+  });
+
+  test("손님과 입력 전에는 내 사주 결과 보기 버튼이 없다", () => {
+    const { unmount } = render(<FortuneVillage access="guest" />);
+    expect(screen.queryByRole("button", { name: "내 사주 결과 보기" })).not.toBeInTheDocument();
+    unmount();
+    render(<FortuneVillage access="needs-input" />);
+    expect(screen.queryByRole("button", { name: "내 사주 결과 보기" })).not.toBeInTheDocument();
+  });
+
+  test("승인 문장이 하나도 없어도 결과 목록에 원국 표와 근거 칩이 보인다", async () => {
+    const pending = buildDummyResult();
+    pending.annual.summary = PENDING_TEXT;
+    pending.annual.findings = pending.annual.findings.map((f) => ({ ...f, text: PENDING_TEXT }));
+    pending.themes = pending.themes.map((t) => ({ ...t, paragraphs: [PENDING_TEXT] }));
+    pending.months = pending.months.map((m) => ({ ...m, text: PENDING_TEXT }));
+    render(<FortuneVillage access="ready" result={pending} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "내 사주 결과 보기" }));
+    expect(await screen.findByRole("heading", { level: 2, name: "사주 원국" })).toBeInTheDocument();
+    expect(screen.queryByText(PENDING_TEXT)).not.toBeInTheDocument();
+    expect(screen.getAllByText("준비된 풀이 문장이 없어요").length).toBeGreaterThan(0);
+    const firstBasis = pending.annual.findings[0].basis;
+    expect(screen.getAllByText(firstBasis).length).toBeGreaterThan(0);
+    for (const t of pending.themes) for (const b of t.basis) expect(screen.getAllByText(b).length).toBeGreaterThan(0);
+  });
+
+  test("프리미엄 설정이 있으면 마을에는 짧은 카드가, 결과 화면에는 일반 풀이 바로 뒤에 프리미엄 풀이가 이어진다", async () => {
     const premium = { source: { kind: "saved" as const }, credits: { granted: 10, used: 3, remaining: 7 } };
     render(<FortuneVillage access="ready" result={result} premium={premium} />);
 
-    expect(screen.getByRole("button", { name: "프리미엄 풀이 듣기" })).toBeEnabled();
-    expect(screen.getByText("10회 중 7회")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "AI로 다시 풀어 보기" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /프리미엄 풀이 보기/ }));
 
-    fireEvent.click(building(/나의 집/));
-    expect(await screen.findByText(/카드 3장 이상 모으면 열려요/)).toBeInTheDocument();
+    // The free sections come first, then the premium reading, all on one screen.
+    const zodiac = await screen.findByRole("heading", { level: 2, name: /띠/ });
+    const premiumTitle = screen.getByRole("heading", { level: 2, name: "프리미엄 풀이" });
+    expect(zodiac.compareDocumentPosition(premiumTitle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "사주 원국" })).toBeInTheDocument();
+    expect(screen.getByText("바로 보는 캐릭터 풀이예요")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "AI로 다시 풀어 보기" })).toBeEnabled();
+    expect(screen.getByText("10회 중 7회")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   test("손님과 프리미엄 설정이 없는 화면에는 프리미엄 버튼이 없다", () => {
     render(<FortuneVillage access="guest" />);
-    expect(screen.queryByRole("button", { name: "프리미엄 풀이 듣기" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "프리미엄 풀이 보기" })).not.toBeInTheDocument();
     cleanup();
     render(<FortuneVillage access="ready" result={result} />);
-    expect(screen.queryByRole("button", { name: "프리미엄 풀이 듣기" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "프리미엄 풀이 보기" })).not.toBeInTheDocument();
   });
 });

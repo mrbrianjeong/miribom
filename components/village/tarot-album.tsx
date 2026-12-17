@@ -19,11 +19,11 @@ export function TarotAlbum({ unlocked, disabled }: TarotAlbumProps) {
   const count = disabled ? 0 : unlocked.size;
   return (
     <Dialog>
-      <DialogTrigger render={<Button variant="outline" size="sm" className="w-fit" />}>
+      <DialogTrigger render={<Button variant="outline" size="sm" className="w-fit max-md:h-11 max-md:px-4 max-md:text-sm" />}>
         <LayersIcon data-icon="inline-start" />
         타로 도감 {count}/{MAJOR_ARCANA.length}
       </DialogTrigger>
-      <DialogContent className="max-h-[88dvh] overflow-y-auto bg-linear-to-b from-village-panel to-village-panel-soft ring-2 ring-village-gold/70 max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:max-w-full max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-b-none sm:max-w-2xl">
+      <DialogContent className="max-h-[88dvh] overflow-y-auto overscroll-contain bg-linear-to-b from-village-panel to-village-panel-soft ring-2 ring-village-gold/70 max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:max-w-full max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-b-none sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>타로 도감</DialogTitle>
           <DialogDescription>

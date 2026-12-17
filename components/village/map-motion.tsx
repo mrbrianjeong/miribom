@@ -79,10 +79,11 @@ export function PaperPlane() {
   );
 }
 
-const BOATS = [
-  { x: 84, y: 70 },
-  { x: 91, y: 80 },
-  { x: 76, y: 80 },
+/** Spots on the open water at the right edge, in % of the town picture. Kept clear of every pin, caption and the Somi bubble (see map-motion.test.ts). */
+export const BOATS = [
+  { x: 91.5, y: 34 },
+  { x: 95.5, y: 49 },
+  { x: 82, y: 63 },
 ];
 
 function BoatSvg({ className }: { className?: string }) {
@@ -119,7 +120,7 @@ export function PaperBoats() {
             aria-label="떠다니는 종이배 줍기"
             onClick={() => take(i)}
             style={{ left: `${b.x}%`, top: `${b.y}%` }}
-            className="absolute z-[5] -translate-x-1/2 -translate-y-1/2 rounded-full p-2 outline-none focus-visible:ring-4 focus-visible:ring-ring"
+            className="absolute z-[5] flex min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full p-2 outline-none focus-visible:ring-4 focus-visible:ring-ring"
           >
             <BoatSvg
               className={cn(
@@ -132,7 +133,7 @@ export function PaperBoats() {
       )}
       <p
         role="status"
-        className="pointer-events-none absolute right-2 bottom-14 z-[6] rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-medium text-neutral-700 shadow md:bottom-16"
+        className="pointer-events-none absolute right-2 top-[2.5%] z-[6] rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-medium text-neutral-700 shadow"
       >
         종이배 {taken.size}/{BOATS.length}
       </p>
