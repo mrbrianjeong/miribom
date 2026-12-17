@@ -24,7 +24,7 @@ export function MobileTabBar() {
   return (
     <nav
       aria-label="주요 메뉴"
-      className="fixed inset-x-0 bottom-0 z-10 border-t bg-background pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="order-last shrink-0 border-t bg-background pb-[env(safe-area-inset-bottom)] md:hidden"
     >
       <ul className="mx-auto grid max-w-md grid-cols-4">
         {TABS.map((tab) => {
@@ -35,7 +35,7 @@ export function MobileTabBar() {
                 href={tab.href}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'flex h-14 flex-col items-center justify-center gap-1 text-[0.6875rem] font-medium',
+                  'flex h-12 flex-col items-center justify-center gap-1 text-[0.6875rem] font-medium',
                   active ? 'text-primary' : 'text-muted-foreground'
                 )}
               >

@@ -1,29 +1,41 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
 
 import { buildDummyResult } from "./dummy-result";
 import { FortuneResultView } from "./fortune-result-view";
 
 describe("FortuneResultView", () => {
-  test("결과는 원국 → 세운 → 테마 → 월운 → 띠 순서로 한 열에 쌓인다", () => {
+  test("결과는 요약 → 원국 → 보정·대운 → 세운 → 테마 → 월운 → 띠 순서의 탭으로 나뉘고 요약이 먼저 보인다", () => {
     render(<FortuneResultView state={{ status: "ready", result: buildDummyResult(), save: "saved" }} />);
 
-    const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
-    const order = ["사주 원국", "2027년 세운", "테마별 풀이", "12개월 월운", "띠와 삼재"].map((t) => headings.indexOf(t));
-    expect(order.every((i) => i >= 0)).toBe(true);
-    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["요약", "원국", "보정·대운", "세운", "테마", "월운", "띠"]);
+    expect(screen.getByRole("tab", { name: "요약" })).toHaveAttribute("aria-selected", "true");
+    // Only the first page is on screen; the rest wait behind the tabs.
+    expect(screen.getByRole("heading", { level: 2, name: "사주 원국", hidden: true })).not.toBeVisible();
+    fireEvent.click(screen.getByRole("tab", { name: "원국" }));
+    expect(screen.getByRole("heading", { level: 2, name: "사주 원국" })).toBeVisible();
   });
 
-  test("재미로 보는 운세 안내, 테마 다섯 개, 월운 열두 개, 세운 근거가 보인다", () => {
+  test("이전·다음 버튼으로 페이지를 한 장씩 넘긴다", () => {
+    render(<FortuneResultView state={{ status: "ready", result: buildDummyResult(), save: "saved" }} />);
+    expect(screen.getByRole("button", { name: /이전/ })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: /다음/ }));
+    expect(screen.getByRole("heading", { level: 2, name: "사주 원국" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: /이전/ }));
+    expect(screen.getByRole("tab", { name: "요약" })).toHaveAttribute("aria-selected", "true");
+  });
+
+  test("재미로 보는 운세 안내, 테마 다섯 개, 월운 열두 개, 세운 근거가 있다", () => {
     render(<FortuneResultView state={{ status: "ready", result: buildDummyResult(), save: "saved" }} />);
 
-    expect(screen.getByText("재미로 보는 운세")).toBeInTheDocument();
-    const themes = within(document.getElementById("themes")!).getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+    expect(screen.getByText("재미로 보는 운세")).toBeVisible();
+    const names = ["연애", "커리어", "재물", "관계", "자기계발"];
+    const themes = [...document.querySelectorAll("h3")].map((h) => h.textContent ?? "").filter((t) => names.includes(t));
     expect(themes).toEqual(["연애", "커리어", "재물", "관계", "자기계발"]);
-    const monthly = document.getElementById("monthly")!;
-    expect(within(monthly).getAllByRole("listitem")).toHaveLength(12);
-    const annual = document.getElementById("annual")!;
-    expect(within(annual).getAllByText("일지 午 · 세운 未 육합").length).toBeGreaterThan(0);
+    const monthPages = document.querySelectorAll("[aria-label*='번째 달']");
+    expect(monthPages).toHaveLength(4);
+    expect([...monthPages].flatMap((p) => [...p.querySelectorAll("li")])).toHaveLength(12);
+    expect(screen.getAllByText("일지 午 · 세운 未 육합").length).toBeGreaterThan(0);
     expect(screen.getByText("2027년 날삼재")).toBeInTheDocument();
   });
 
@@ -32,6 +44,7 @@ describe("FortuneResultView", () => {
       <FortuneResultView state={{ status: "ready", result: buildDummyResult({ hourKnown: false }), save: "saved" }} />,
     );
 
+    fireEvent.click(screen.getByRole("tab", { name: "원국" }));
     expect(screen.getByText(/시주 없이 세 기둥/)).toBeInTheDocument();
     expect(screen.queryByRole("columnheader", { name: "시주" })).not.toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "일주" })).toBeInTheDocument();
@@ -66,14 +79,20 @@ describe("FortuneResultView", () => {
     expect(screen.getByText(/지인 결과는 저장하지 않아요/)).toBeInTheDocument();
   });
 
-  test("프리미엄 카드는 요약 카드 바로 아래에 놓인다", () => {
-    render(
+  test("프리미엄은 마지막 탭이고, 슬롯이 없으면 탭도 없다", () => {
+    const { unmount } = render(
       <FortuneResultView
         state={{ status: "ready", result: buildDummyResult(), save: "saved" }}
         premiumSlot={<section aria-label="프리미엄 슬롯" />}
       />,
     );
-    const slot = screen.getByRole("region", { name: "프리미엄 슬롯" });
-    expect(slot.previousElementSibling?.textContent).toContain("2027");
+    const tabs = screen.getAllByRole("tab");
+    expect(tabs[tabs.length - 1]).toHaveTextContent("프리미엄");
+    fireEvent.click(tabs[tabs.length - 1]);
+    expect(screen.getByRole("region", { name: "프리미엄 슬롯" })).toBeVisible();
+    unmount();
+
+    render(<FortuneResultView state={{ status: "ready", result: buildDummyResult(), save: "saved" }} />);
+    expect(screen.queryByRole("tab", { name: "프리미엄" })).not.toBeInTheDocument();
   });
 });

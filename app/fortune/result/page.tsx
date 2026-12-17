@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation'
 
 import { FortuneResultView } from '@/components/fortune/fortune-result-view'
 import { FortuneVillage } from '@/components/village/fortune-village'
-import { historyOf, loadSelfFortune } from '@/lib/fortune/self-history'
+import { loadSelfFortune } from '@/lib/fortune/self-history'
 import { loadCredits } from '@/lib/premium/credits'
 import { createClient } from '@/lib/supabase/server'
 
@@ -45,7 +45,6 @@ export default async function FortuneResultPage() {
       save="saved"
       storageKey="self"
       initialView="list"
-      history={historyOf(snapshot)}
       premium={{ source: { kind: 'saved' }, credits }}
     />
   )

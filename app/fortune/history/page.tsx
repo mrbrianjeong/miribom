@@ -22,15 +22,15 @@ export default async function FortuneHistoryPage() {
   const items = await loadSelfHistory(supabase, userId)
 
   return (
-    <main className="flex flex-1 justify-center px-4 py-8 md:py-12">
-      <div className="flex w-full max-w-xl flex-col gap-4">
+    <main className="flex min-h-0 flex-1 justify-center px-3 py-2 md:py-6">
+      <div className="flex min-h-0 w-full max-w-xl flex-col gap-2">
         <div className="flex items-center justify-between gap-3">
           <h1 className="font-heading text-2xl font-semibold tracking-tight">운세 기록</h1>
           <Link href="/fortune" className={buttonVariants({ size: 'sm' })}>
             새 운세 보기
           </Link>
         </div>
-        <HistoryList items={items} hrefFor={() => '/fortune/result'} canDelete />
+        <HistoryList items={items} href="/fortune/result" canDelete />
       </div>
     </main>
   )

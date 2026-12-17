@@ -11,9 +11,9 @@ function shortDateTime(value: string): string {
   return `${Number(month)}/${Number(day)}${time ? ` ${time}` : ""}`;
 }
 
-export function MonthlyBody({ months }: { months: MonthlyFortune[] }) {
+export function MonthlyBody({ months, columns = true }: { months: MonthlyFortune[]; columns?: boolean }) {
   return (
-    <ol className="grid gap-3 sm:grid-cols-2 sm:gap-x-6 sm:gap-y-4">
+    <ol className={columns ? "grid gap-3 sm:grid-cols-2 sm:gap-x-6 sm:gap-y-4" : "grid gap-3"}>
       {months.map((month) => (
         <li
           key={month.startsAt}

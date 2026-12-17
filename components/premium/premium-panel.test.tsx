@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import type { PremiumReadingResponse } from "@/lib/premium/service";
@@ -39,8 +39,9 @@ describe("PremiumPanel", () => {
     const request = vi.fn();
     render(<PremiumPanel source={source} credits={credits} onRemainingChange={noop} result={result} request={request} />);
     expect(screen.getByText("바로 보는 캐릭터 풀이예요")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 3, name: "사주 원국" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 3, name: "2027년 흐름" })).toBeInTheDocument();
+    // 첫 문단이 바로 보이고, 나머지는 페이지로 넘겨 본다.
+    expect(screen.getAllByRole("heading", { level: 3, hidden: true }).length).toBeGreaterThan(1);
+    expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(1);
     expect(request).not.toHaveBeenCalled();
   });
 
@@ -80,12 +81,12 @@ describe("PremiumPanel", () => {
 
     resolve(ok);
     await waitFor(() => expect(screen.getByText("안녕하세요, AI가 새로 쓴 풀이예요.")).toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: /다음/ }));
     expect(screen.queryByText("바로 보는 캐릭터 풀이예요")).not.toBeInTheDocument();
     expect(onRemainingChange).toHaveBeenCalledWith(6);
     expect(screen.getByText("남은 횟수 6회")).toBeInTheDocument();
     expect(screen.getByText("AI가 만든 가상 낭독이에요")).toBeInTheDocument();
     expect(screen.getByText("작은 일부터 시작해 봐요.")).toBeInTheDocument();
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   test("실패해도 바로 보는 풀이는 그대로 있고, 차감되지 않았다는 안내와 다시 시도 버튼이 보인다", async () => {
@@ -110,9 +111,10 @@ describe("PremiumPanel", () => {
     expect(await screen.findByText(/프리미엄 횟수를 모두 썼어요/)).toBeInTheDocument();
   });
 
-  test("프리미엄 풀이가 무엇이고 횟수와 개인정보를 어떻게 다루는지 설명한다", () => {
+  test("프리미엄 풀이가 무엇이고 횟수와 개인정보를 어떻게 다루는지 안내 창에서 설명한다", async () => {
     render(<PremiumPanel source={source} credits={credits} onRemainingChange={noop} result={result} />);
-    expect(screen.getByRole("heading", { name: "이렇게 읽어 줘요" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "안내" }));
+    expect(await screen.findByRole("heading", { name: "이렇게 읽어 줘요" })).toBeInTheDocument();
     expect(screen.getByText(/말투로 바로 보여 줘요. 새로운 운세를 만들지 않고/)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "횟수는 이렇게 써요" })).toBeInTheDocument();
     expect(screen.getByText(/가입하면 10회를 받아요/)).toBeInTheDocument();
@@ -127,14 +129,5 @@ describe("PremiumPanel", () => {
     expect(await screen.findByText("준비된 풀이로 보여 드려요")).toBeInTheDocument();
     expect(screen.queryByText("AI가 만든 가상 낭독이에요")).not.toBeInTheDocument();
     expect(screen.getByText(/남은 횟수 7회/)).toBeInTheDocument();
-  });
-
-  test("마을 홈용 짧은 카드는 본문 없이 결과 화면으로 가는 버튼만 보인다", () => {
-    const onOpen = vi.fn();
-    render(<PremiumPanel source={source} credits={credits} onRemainingChange={noop} onOpen={onOpen} />);
-    expect(screen.queryByRole("button", { name: "AI로 다시 풀어 보기" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /프리미엄 풀이 보기/ }));
-    expect(onOpen).toHaveBeenCalled();
-    expect(within(screen.getByRole("region", { name: "프리미엄 풀이" })).queryByRole("heading", { level: 3 })).not.toBeInTheDocument();
   });
 });

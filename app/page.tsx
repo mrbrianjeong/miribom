@@ -1,6 +1,6 @@
 import { FortuneVillage } from '@/components/village/fortune-village'
 import { HowItWorks } from '@/components/village/how-it-works'
-import { historyOf, loadSelfFortune } from '@/lib/fortune/self-history'
+import { loadSelfFortune } from '@/lib/fortune/self-history'
 import { createClient } from '@/lib/supabase/server'
 
 export default async function Home() {
@@ -31,7 +31,6 @@ export default async function Home() {
       result={snapshot.calculation.result}
       save="saved"
       storageKey="self"
-      history={historyOf(snapshot)}
     />
   )
 }

@@ -1,18 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { ListIcon, LockIcon, PencilLineIcon, SparklesIcon } from "lucide-react";
+import { HistoryIcon, ListIcon, LockIcon, PencilLineIcon, PlayIcon, SparklesIcon } from "lucide-react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 import { SaveStatusNotice } from "../fortune/fortune-result-view";
-import { HistoryList } from "../fortune/history-list";
-import type { FortuneHistoryItem, FortuneResult, SaveStatus } from "../fortune/types";
-import { FortuneCard } from "./fortune-card";
+import type { FortuneResult, SaveStatus } from "../fortune/types";
+import { GAMES } from "../game/types";
 import { GuideFace, GuidePose } from "./guide-art";
 import { buildCard } from "./village-cards";
-import { type Building, type CardId, CARD_TAROT, MAJOR_ARCANA, ROOM_ART, tarotSrc } from "./village-data";
+import { type Building, type CardId, CARD_TAROT, GAME_OF_CARD, MAJOR_ARCANA, ROOM_ART, tarotSrc } from "./village-data";
 
 export type VillageAccess = "guest" | "needs-input" | "ready";
 
@@ -25,10 +24,9 @@ type BuildingRoomProps = {
   collected: ReadonlySet<CardId>;
   /** Cards still needed before this building opens (0 = open). */
   missingToUnlock: number;
-  onCollect: (card: CardId) => void;
+  onOpenCard: (card: CardId) => void;
   save: SaveStatus;
   saveRetryHref?: string;
-  history?: FortuneHistoryItem[];
   inputHref: string;
   onRestart?: () => void;
   onShowList: () => void;
@@ -48,10 +46,9 @@ export function BuildingRoom({
   result,
   collected,
   missingToUnlock,
-  onCollect,
+  onOpenCard,
   save,
   saveRetryHref,
-  history,
   inputHref,
   onRestart,
   onShowList,
@@ -60,9 +57,9 @@ export function BuildingRoom({
   const open = access === "ready" && result !== null && missingToUnlock === 0;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       {ROOM_ART[building.id] && (
-        <div className="relative aspect-[1000/394] w-full overflow-hidden rounded-xl ring-2 ring-village-gold/70">
+        <div className="relative aspect-[1000/394] w-full max-h-32 shrink-0 overflow-hidden rounded-xl ring-2 ring-village-gold/70 [@media(max-height:640px)]:hidden">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={ROOM_ART[building.id]!.src}
@@ -126,35 +123,51 @@ export function BuildingRoom({
 
       {open && result && (
         <>
-          <ul className="flex flex-col gap-3">
+          <ul className="grid gap-2">
             {building.cards.map((card) => {
               const content = buildCard(card, result);
+              const got = collected.has(card);
+              const game = GAMES[GAME_OF_CARD[card]];
               return (
                 <li key={card}>
-                  <FortuneCard
-                    title={content.title}
-                    icon={content.icon}
-                    collected={collected.has(card)}
-                    onCollect={() => onCollect(card)}
-                    front={content.front}
-                    back={content.back}
-                    art={{ src: tarotSrc(CARD_TAROT[card]), alt: `${content.title} 카드의 타로 그림, ${MAJOR_ARCANA[CARD_TAROT[card]].ko}` }}
-                  />
+                  <button
+                    type="button"
+                    onClick={() => onOpenCard(card)}
+                    aria-label={`${content.title} 카드, ${game.name}, ${got ? "받음, 풀이 보기" : "아직 못 받음, 도전하기"}`}
+                    className="flex w-full items-center gap-3 rounded-2xl bg-white p-2 text-left ring-2 ring-village-gold/70 outline-none transition-colors hover:bg-white/80 focus-visible:ring-4 focus-visible:ring-ring"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={got ? tarotSrc(CARD_TAROT[card]) : "/game/tarot/back.webp"}
+                      alt={got ? `타로 ${MAJOR_ARCANA[CARD_TAROT[card]].ko}` : ""}
+                      className={`h-16 w-auto shrink-0 rounded-md shadow ${got ? "" : "opacity-80"}`}
+                    />
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="flex items-center gap-1.5 text-sm font-semibold text-neutral-900">
+                        <span aria-hidden className="text-primary">{content.icon}</span>
+                        {content.title}
+                      </span>
+                      <span className="text-xs text-neutral-600">
+                        <span aria-hidden>{game.emoji}</span> {game.name}
+                      </span>
+                    </span>
+                    <span className={`flex h-9 shrink-0 items-center gap-1 rounded-full px-3 text-xs font-semibold ${got ? "bg-village-gold/30 text-neutral-900" : "bg-primary text-primary-foreground"}`}>
+                      {got ? null : <PlayIcon aria-hidden className="size-3.5" />}
+                      {got ? "풀이 보기" : "도전!"}
+                    </span>
+                  </button>
                 </li>
               );
             })}
           </ul>
 
           {building.id === "home" && (
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-2">
               <SaveStatusNotice save={save} saveRetryHref={saveRetryHref} />
-              {history && history.length > 0 && (
-                <HistoryList items={history} hrefFor={() => "/fortune/result"} />
-              )}
               <div className="flex flex-wrap gap-2">
                 <Button variant="outline" onClick={onShowList}>
                   <ListIcon data-icon="inline-start" />
-                  전체 결과 한 번에 보기
+                  전체 결과 보기
                 </Button>
                 {onRestart ? (
                   <Button variant="outline" onClick={onRestart}>
@@ -167,6 +180,10 @@ export function BuildingRoom({
                     다시 입력
                   </Link>
                 )}
+                <Link href="/fortune/history" className={buttonVariants({ variant: "outline" })}>
+                  <HistoryIcon data-icon="inline-start" />
+                  기록
+                </Link>
               </div>
             </div>
           )}

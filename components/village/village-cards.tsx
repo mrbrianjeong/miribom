@@ -8,7 +8,6 @@ import {
 
 import { ELEMENTS } from "@/lib/saju/knowledge/core";
 
-import type { CardBack } from "./fortune-card";
 import type { CardId } from "./village-data";
 import { AnnualBody } from "../fortune/result/annual-section";
 import { CorrectionBody } from "../fortune/result/correction-section";
@@ -20,10 +19,18 @@ import { THEME_ICON, ThemeParagraphs } from "../fortune/result/themes-section";
 import { ZodiacBody } from "../fortune/result/zodiac-section";
 import type { FortuneResult, Theme } from "../fortune/types";
 
+export type CardBack = {
+  /** Evidence chips: facts already in the result (rule hits, ten gods, pillars). */
+  chips: string[];
+  /** Short explanation of how to read the front. UI copy, not a fortune sentence. */
+  note?: string;
+};
+
 export type CardContent = {
   title: string;
   icon: React.ReactNode;
-  front: React.ReactNode;
+  /** The front, split into pages so each one fits a single screen. */
+  pages: { label: string; node: React.ReactNode }[];
   back: CardBack;
 };
 
@@ -55,7 +62,7 @@ export function buildCard(card: CardId, result: FortuneResult): CardContent {
       return {
         title: "사주 원국",
         icon: <BookOpenIcon className="size-4" />,
-        front: <NatalChartBody natal={natal} />,
+        pages: [{ label: "사주 원국", node: <NatalChartBody natal={natal} /> }],
         back: {
           chips: [
             ...(day ? [`일간 ${day.stem.char} (${day.stem.yinYang}${day.stem.element})`] : []),
@@ -71,18 +78,26 @@ export function buildCard(card: CardId, result: FortuneResult): CardContent {
       return {
         title: "보정 내역과 대운",
         icon: <CompassIcon className="size-4" />,
-        front: (
-          <div className="flex flex-col gap-6">
-            <div className="flex flex-col gap-3">
-              <ResultSubheading>출생 시각 보정</ResultSubheading>
-              <CorrectionBody correction={correction} />
-            </div>
-            <div className="flex flex-col gap-3">
-              <ResultSubheading>대운 · {luckDescription(luck)}</ResultSubheading>
-              <LuckBody luck={luck} year={annual.year} />
-            </div>
-          </div>
-        ),
+        pages: [
+          {
+            label: "출생 시각 보정",
+            node: (
+              <div className="flex flex-col gap-3">
+                <ResultSubheading>출생 시각 보정</ResultSubheading>
+                <CorrectionBody correction={correction} />
+              </div>
+            ),
+          },
+          {
+            label: "대운",
+            node: (
+              <div className="flex flex-col gap-3">
+                <ResultSubheading>대운 · {luckDescription(luck)}</ResultSubheading>
+                <LuckBody luck={luck} year={annual.year} />
+              </div>
+            ),
+          },
+        ],
         back: {
           chips: [
             correction.regionDefaulted ? "출생지 미입력, 서울 기준" : correction.regionLabel,
@@ -100,7 +115,7 @@ export function buildCard(card: CardId, result: FortuneResult): CardContent {
       return {
         title: "12개월 월운",
         icon: <TelescopeIcon className="size-4" />,
-        front: <MonthlyBody months={months} />,
+        pages: [{ label: "12개월 월운", node: <MonthlyBody months={months} /> }],
         back: {
           chips: ["절기가 들어오는 시각 기준", `${months[0]?.ganZhi} → ${months[months.length - 1]?.ganZhi}`],
           note: "달은 절기가 들어오는 시각에 바뀌어요. 그래서 양력 1일과 시작일이 달라요.",
@@ -111,7 +126,7 @@ export function buildCard(card: CardId, result: FortuneResult): CardContent {
       return {
         title: `${annual.year}년 세운`,
         icon: <StarIcon className="size-4" />,
-        front: <AnnualBody annual={annual} currentLuck={currentLuck} />,
+        pages: [{ label: "세운", node: <AnnualBody annual={annual} currentLuck={currentLuck} /> }],
         back: {
           chips: [`세운 ${annual.ganZhi}`, ...annual.findings.map((f) => f.basis)],
           note: "한 해의 기운(세운)이 내 원국의 어느 글자와 만나는지가 근거예요. 문장 옆 칩과 같아요.",
@@ -122,7 +137,7 @@ export function buildCard(card: CardId, result: FortuneResult): CardContent {
       return {
         title: "띠와 삼재",
         icon: <PawPrintIcon className="size-4" />,
-        front: <ZodiacBody zodiac={zodiac} year={annual.year} />,
+        pages: [{ label: "띠와 삼재", node: <ZodiacBody zodiac={zodiac} year={annual.year} /> }],
         back: {
           chips: [`입춘 기준 ${zodiac.branch}`, ...(zodiac.samjae ? [zodiac.samjae] : ["삼재 아님"])],
           note: "띠는 설날이 아니라 입춘을 기준으로 정해요.",
@@ -135,7 +150,7 @@ export function buildCard(card: CardId, result: FortuneResult): CardContent {
       return {
         title: theme ?? "풀이",
         icon: <Icon className="size-4" />,
-        front: reading ? <ThemeParagraphs reading={reading} /> : null,
+        pages: [{ label: theme ?? "풀이", node: reading ? <ThemeParagraphs reading={reading} /> : null }],
         back: { chips: reading?.basis ?? [], note: THEME_NOTE },
       };
     }

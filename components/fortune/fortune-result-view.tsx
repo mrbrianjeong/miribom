@@ -1,23 +1,27 @@
+"use client";
+
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { AlertCircleIcon, CloudOffIcon, InfoIcon, MapIcon, RotateCcwIcon } from "lucide-react";
 
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
+import { cn } from "@/lib/utils";
 
-import { AnnualSection } from "./result/annual-section";
-import { CorrectionSection } from "./result/correction-section";
-import { LuckSection } from "./result/luck-section";
-import { MonthlySection } from "./result/monthly-section";
-import { NatalChartSection } from "./result/natal-chart-section";
-import { ResultNav } from "./result/result-nav";
+import { Pager, type PagerPage } from "../pager";
+import { AnnualBody } from "./result/annual-section";
+import { CorrectionBody } from "./result/correction-section";
+import { LuckBody, luckDescription } from "./result/luck-section";
+import { MonthlyBody } from "./result/monthly-section";
+import { NatalExtras, NatalTable } from "./result/natal-chart-section";
 import { SummaryCard } from "./result/summary-card";
-import { ThemesSection } from "./result/themes-section";
-import { ZodiacSection } from "./result/zodiac-section";
+import { THEME_ICON, ThemeParagraphs } from "./result/themes-section";
+import { ZodiacBody } from "./result/zodiac-section";
 import type { FortuneResult, FortuneResultState, SaveStatus } from "./types";
 
 type FortuneResultViewProps = {
@@ -30,8 +34,10 @@ type FortuneResultViewProps = {
   onRestart?: () => void;
   /** When set, a "마을로 돌아가기" button returns to the village map. */
   onBack?: () => void;
-  /** Premium reading card, shown under the header. */
+  /** Premium reading card, shown as the last page. */
   premiumSlot?: React.ReactNode;
+  /** Page key or tab key to open first, e.g. "premium". */
+  initialPage?: string;
 };
 
 export function FortuneResultView({
@@ -41,10 +47,11 @@ export function FortuneResultView({
   onRestart,
   onBack,
   premiumSlot,
+  initialPage,
 }: FortuneResultViewProps) {
   return (
-    <main className="flex flex-1 flex-col items-center px-4 pb-8 pt-4 md:px-6 md:py-12">
-      <div className="flex w-full max-w-3xl flex-col gap-4">
+    <main className="flex min-h-0 flex-1 flex-col items-center px-3 py-2 md:px-6 md:py-4">
+      <div className="flex w-full max-w-3xl flex-col gap-4 overflow-y-auto">
         {state.status === "calculating" && <CalculatingState />}
         {state.status === "calc-failed" && <CalcFailedState reason={state.reason} inputHref={inputHref} />}
       </div>
@@ -57,6 +64,7 @@ export function FortuneResultView({
           onRestart={onRestart}
           onBack={onBack}
           premiumSlot={premiumSlot}
+          initialPage={initialPage}
         />
       )}
     </main>
@@ -88,30 +96,30 @@ function ResultHeader({
 }) {
   const isSelf = result.subject.type === "self";
   return (
-    <header className="flex flex-wrap items-end justify-between gap-3">
-      <div className="flex flex-col gap-1">
+    <header className="flex shrink-0 items-center justify-between gap-2">
+      <div className="flex min-w-0 flex-col">
         <div className="flex items-center gap-2">
           <Badge variant="secondary">{isSelf ? "본인" : "지인·가족"}</Badge>
           <span className="text-xs text-muted-foreground" lang="zh-Hant">
             {result.annual.year} {result.annual.ganZhi}년
           </span>
         </div>
-        <h1 className="font-heading text-2xl font-semibold tracking-tight">{result.subject.name}님의 신년 운세</h1>
+        <h1 className="truncate font-heading text-lg font-semibold tracking-tight md:text-xl">{result.subject.name}님의 신년 운세</h1>
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex shrink-0 gap-1.5">
         {onBack && (
-          <Button variant="outline" size="sm" onClick={onBack}>
+          <Button variant="outline" size="sm" className="h-10" onClick={onBack}>
             <MapIcon data-icon="inline-start" />
-            마을로 돌아가기
+            마을로
           </Button>
         )}
         {onRestart ? (
-          <Button variant="outline" size="sm" onClick={onRestart}>
+          <Button variant="outline" size="sm" className="h-10" onClick={onRestart}>
             <RotateCcwIcon data-icon="inline-start" />
             다시 입력
           </Button>
         ) : (
-          <Link href={inputHref} className={buttonVariants({ variant: "outline", size: "sm" })}>
+          <Link href={inputHref} className={buttonVariants({ variant: "outline", size: "sm" }) + " h-10"}>
             <RotateCcwIcon data-icon="inline-start" />
             다시 입력
           </Link>
@@ -147,6 +155,33 @@ export function SaveStatusNotice({ save, saveRetryHref }: { save: SaveStatus; sa
   );
 }
 
+type PageDef = PagerPage & { tab: string };
+
+const TABS: { key: string; label: string }[] = [
+  { key: "summary", label: "요약" },
+  { key: "natal", label: "원국" },
+  { key: "luck", label: "보정·대운" },
+  { key: "annual", label: "세운" },
+  { key: "themes", label: "테마" },
+  { key: "monthly", label: "월운" },
+  { key: "zodiac", label: "띠" },
+  { key: "premium", label: "프리미엄" },
+];
+
+function Shell({ title, description, children }: { title: string; description?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <Card size="sm" className="min-h-full">
+      <CardHeader>
+        <CardTitle>
+          <h2 className="text-base font-medium">{title}</h2>
+        </CardTitle>
+        {description && <CardDescription>{description}</CardDescription>}
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">{children}</CardContent>
+    </Card>
+  );
+}
+
 function ReadyState({
   result,
   save,
@@ -155,6 +190,7 @@ function ReadyState({
   onRestart,
   onBack,
   premiumSlot,
+  initialPage,
 }: {
   result: FortuneResult;
   save: SaveStatus;
@@ -163,29 +199,155 @@ function ReadyState({
   onRestart?: () => void;
   onBack?: () => void;
   premiumSlot?: React.ReactNode;
+  initialPage?: string;
 }) {
   const currentLuck = result.luck.currentIndex === null ? null : result.luck.pillars[result.luck.currentIndex];
+  const year = result.annual.year;
+
+  // One screen per page. The calculated chart never depends on approved sentences, so it comes first.
+  const pages = useMemo<PageDef[]>(() => {
+    const list: PageDef[] = [
+      {
+        key: "summary",
+        tab: "summary",
+        label: "요약",
+        content: (
+          <div className="flex min-h-full flex-col gap-3">
+            <SummaryCard result={result} />
+            <EntertainmentNotice />
+            <SaveStatusNotice save={save} saveRetryHref={saveRetryHref} />
+          </div>
+        ),
+      },
+      {
+        key: "natal",
+        tab: "natal",
+        label: "사주 원국",
+        content: (
+          <Shell title="사주 원국" description="태어난 연·월·일·시의 네 기둥이에요. 십성과 십이운성은 일간(일주의 천간)을 기준으로 봐요.">
+            <NatalTable natal={result.natal} />
+          </Shell>
+        ),
+      },
+      {
+        key: "natal-extra",
+        tab: "natal",
+        label: "오행·신살",
+        content: (
+          <Shell title="오행과 신살">
+            <NatalExtras natal={result.natal} />
+          </Shell>
+        ),
+      },
+      {
+        key: "correction",
+        tab: "luck",
+        label: "출생 시각 보정",
+        content: (
+          <Shell title="출생 시각 보정" description="당시 표준시와 서머타임, 출생지 경도를 반영해 실제 태양 기준 시각으로 바꿔 계산했어요.">
+            <CorrectionBody correction={result.correction} />
+          </Shell>
+        ),
+      },
+      {
+        key: "luck",
+        tab: "luck",
+        label: "대운",
+        content: (
+          <Shell title="대운" description={luckDescription(result.luck)}>
+            <LuckBody luck={result.luck} year={year} />
+          </Shell>
+        ),
+      },
+      {
+        key: "annual",
+        tab: "annual",
+        label: `${year}년 세운`,
+        content: (
+          <Shell title={`${year}년 세운`} description="한 해의 기운이 내 원국과 어떻게 만나는지 근거와 함께 보여 드려요.">
+            <AnnualBody annual={result.annual} currentLuck={currentLuck} />
+          </Shell>
+        ),
+      },
+      ...result.themes.map((reading) => {
+        const Icon = THEME_ICON[reading.theme];
+        return {
+          key: `theme-${reading.theme}`,
+          tab: "themes",
+          label: reading.theme,
+          content: (
+            <Shell title="테마별 풀이" description="세운과 원국의 십성을 다섯 가지 테마로 묶어 풀이했어요.">
+              <div className="flex flex-col gap-3 rounded-xl bg-muted/40 p-3">
+                <h3 className="flex items-center gap-2 text-sm font-medium">
+                  <Icon aria-hidden className="size-4 text-primary" />
+                  {reading.theme}
+                </h3>
+                <ThemeParagraphs reading={reading} />
+                {reading.basis.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {reading.basis.map((basis) => (
+                      <Badge key={basis} variant="outline">
+                        {basis}
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </Shell>
+          ),
+        };
+      }),
+      ...[0, 1, 2, 3].map((q) => ({
+        key: `month-${q}`,
+        tab: "monthly",
+        label: `${q * 3 + 1}~${q * 3 + 3}번째 달`,
+        content: (
+          <Shell title="12개월 월운" description="달은 절기가 들어오는 시각에 바뀌어요. 그래서 양력 1일과 시작일이 달라요.">
+            <MonthlyBody months={result.months.slice(q * 3, q * 3 + 3)} columns={false} />
+          </Shell>
+        ),
+      })),
+      {
+        key: "zodiac",
+        tab: "zodiac",
+        label: "띠와 삼재",
+        content: (
+          <Shell title="띠와 삼재" description="띠는 입춘을 기준으로 정해요.">
+            <ZodiacBody zodiac={result.zodiac} year={year} />
+          </Shell>
+        ),
+      },
+    ];
+    if (premiumSlot) list.push({ key: "premium", tab: "premium", label: "프리미엄", content: premiumSlot, fill: true });
+    return list;
+  }, [result, save, saveRetryHref, premiumSlot, year, currentLuck]);
+
+  const firstIndex = Math.max(0, pages.findIndex((p) => p.key === initialPage || p.tab === initialPage));
+  const [index, setIndex] = useState(firstIndex);
+  const tabs = TABS.filter((t) => pages.some((p) => p.tab === t.key));
+  const activeTab = pages[index]?.tab;
+
   return (
-    // Phone: one column with a sticky chip menu. PC: side menu + content column.
-    <div className="flex w-full max-w-4xl flex-col gap-4 md:grid md:grid-cols-[8rem_minmax(0,1fr)] md:gap-8">
-      <ResultNav />
-      <div className="flex min-w-0 flex-col gap-4">
-        <ResultHeader result={result} inputHref={inputHref} onRestart={onRestart} onBack={onBack} />
-        {/* The calculated chart comes first: it never depends on approved sentences. */}
-        <NatalChartSection natal={result.natal} />
-        <SummaryCard result={result} />
-        <EntertainmentNotice />
-        <SaveStatusNotice save={save} saveRetryHref={saveRetryHref} />
-        {/* Order on every width: 원국 → 요약 → (보정·대운) → 세운 → 테마 → 월운 → 띠 */}
-        <CorrectionSection correction={result.correction} />
-        <LuckSection luck={result.luck} year={result.annual.year} />
-        <AnnualSection annual={result.annual} currentLuck={currentLuck} />
-        <ThemesSection themes={result.themes} />
-        <MonthlySection months={result.months} />
-        <ZodiacSection zodiac={result.zodiac} year={result.annual.year} />
-        {/* The premium reading follows the whole free reading, and its text opens right below the button. */}
-        {premiumSlot}
+    <div className="flex min-h-0 w-full max-w-3xl flex-1 flex-col gap-2">
+      <ResultHeader result={result} inputHref={inputHref} onRestart={onRestart} onBack={onBack} />
+      <div role="tablist" aria-label="결과 목차" className="flex shrink-0 gap-1 overflow-x-auto">
+        {tabs.map((tab) => (
+          <button
+            key={tab.key}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === tab.key}
+            onClick={() => setIndex(pages.findIndex((p) => p.tab === tab.key))}
+            className={cn(
+              "h-9 shrink-0 rounded-full px-3 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              activeTab === tab.key ? "bg-primary text-primary-foreground" : "bg-muted/60 text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {tab.label}
+          </button>
+        ))}
       </div>
+      <Pager label="신년 운세 결과" pages={pages} index={index} onIndexChange={setIndex} dots={pages.length <= 12} />
     </div>
   );
 }

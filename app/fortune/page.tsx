@@ -2,10 +2,8 @@ import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 
 import { FortuneFlow } from '@/components/fortune/fortune-flow'
-import { HistoryList } from '@/components/fortune/history-list'
 import type { FortuneInput } from '@/components/fortune/types'
 import type { FortuneInputDraft } from '@/components/fortune/validate-input'
-import { loadSelfHistory } from '@/lib/fortune/self-history'
 import { loadSelfInput } from '@/lib/fortune/self-input'
 import { loadCredits } from '@/lib/premium/credits'
 import { createClient } from '@/lib/supabase/server'
@@ -46,9 +44,8 @@ export default async function FortuneInputPage() {
     redirect('/auth/login?next=/fortune')
   }
 
-  const [saved, history, credits] = await Promise.all([
+  const [saved, credits] = await Promise.all([
     loadSelfInput(supabase, userId),
-    loadSelfHistory(supabase, userId),
     loadCredits(supabase),
   ])
 
@@ -58,7 +55,6 @@ export default async function FortuneInputPage() {
       onSubmit={submitFortune}
       defaultValues={saved ? toDraft(saved) : undefined}
       premiumCredits={credits}
-      history={<HistoryList items={history} hrefFor={() => '/fortune/result'} />}
     />
   )
 }

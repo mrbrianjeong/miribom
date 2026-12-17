@@ -48,42 +48,36 @@ export function VillageHud({ collected, total, completed, dayElement, disabled, 
   const allDone = !disabled && collected === total;
 
   return (
-    <section aria-label="수집 현황" className="flex flex-col gap-3 rounded-2xl bg-card p-3 ring-1 ring-foreground/10">
+    <section aria-label="수집 현황" className="flex shrink-0 flex-col gap-2 rounded-2xl bg-card p-2.5 ring-1 ring-foreground/10">
       <Progress value={percent}>
         <ProgressLabel>수집한 카드</ProgressLabel>
         <span className="ml-auto text-xs/relaxed text-muted-foreground tabular-nums">
           {collected}/{total}
         </span>
       </Progress>
-      <ul aria-label="받은 보상 (꾸미기용, 누르는 버튼이 아니에요)" className="grid grid-cols-6 gap-1.5">
-        {slots.map((slot) => {
-          const earned = completed.has(slot.id);
-          const Icon = slot.icon;
-          return (
-            <li
-              key={slot.id}
-              className={cn(
-                "flex flex-col items-center gap-0.5 p-1 text-center md:flex-row md:justify-center md:gap-2 md:p-1.5",
-                earned ? "" : "opacity-40",
-              )}
-            >
-              <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-full", earned ? "bg-village-gold/25" : "bg-muted")}>
+      <div className="flex items-center gap-2">
+        <ul aria-label="받은 보상 (꾸미기용, 누르는 버튼이 아니에요)" className="flex min-w-0 flex-1 items-center gap-1">
+          {slots.map((slot) => {
+            const earned = completed.has(slot.id);
+            const Icon = slot.icon;
+            return (
+              <li key={slot.id} title={slot.label} className={cn("flex size-8 shrink-0 items-center justify-center rounded-full", earned ? "bg-village-gold/25" : "bg-muted opacity-40")}>
                 {slot.gem ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={`${SPRITE_BASE}/${GEM_FILE[slot.gem]}`} alt="" className={cn("h-7 w-auto", !earned && "grayscale")} />
+                  <img src={`${SPRITE_BASE}/${GEM_FILE[slot.gem]}`} alt="" className={cn("h-6 w-auto", !earned && "grayscale")} />
                 ) : (
-                  Icon && <Icon aria-hidden className="size-5" />
+                  Icon && <Icon aria-hidden className="size-4" />
                 )}
-              </span>
-              <span className="text-[0.5625rem]/tight break-keep md:text-[0.625rem]">
-                {slot.label}
-                <span className="sr-only">{earned ? ", 획득" : ", 아직 못 받음"}</span>
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-      <TarotAlbum unlocked={tarot} disabled={disabled} />
+                <span className="sr-only">
+                  {slot.label}
+                  {earned ? ", 획득" : ", 아직 못 받음"}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+        <TarotAlbum unlocked={tarot} disabled={disabled} />
+      </div>
       {allDone && (
         <p className="flex items-center gap-1.5 text-xs font-medium text-primary">
           <AwardIcon aria-hidden className="size-4" />
