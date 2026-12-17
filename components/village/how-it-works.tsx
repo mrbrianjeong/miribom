@@ -34,7 +34,7 @@ export function HowItWorks() {
             </li>
           ))}
         </ol>
-        <Link href="/fortune" className={buttonVariants({ size: "lg" }) + " w-full sm:w-fit"}>
+        <Link href="/fortune" className={buttonVariants({ size: "lg" }) + " w-full max-md:h-11 sm:w-fit"}>
           운세 보러 가기
           <ArrowRightIcon data-icon="inline-end" />
         </Link>
