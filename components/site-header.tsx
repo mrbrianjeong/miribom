@@ -1,5 +1,6 @@
 import Link from 'next/link'
 
+import { Wordmark } from '@/components/brand/wordmark'
 import { LogoutButton } from '@/components/logout-button'
 import { MobileTabBar } from '@/components/mobile-tab-bar'
 import { buttonVariants } from '@/components/ui/button'
@@ -13,9 +14,9 @@ export async function SiteHeader() {
   return (
     <>
       <header className="border-b">
-        <div className="mx-auto flex h-12 w-full max-w-5xl items-center justify-between px-4 md:px-6">
-          <Link href="/" className="text-sm font-semibold">
-            미리봄
+        <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-4 md:px-6">
+          <Link href="/" className="py-1" aria-label="미리봄 홈">
+            <Wordmark className="text-3xl md:text-[2rem]" />
           </Link>
           <nav className="flex items-center gap-1" aria-label="사이트 메뉴">
             {isSignedIn ? (
