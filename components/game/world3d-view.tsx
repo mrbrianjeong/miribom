@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 
+import { buildMember, MEMBER_IDS, MEMBER_NAMES, type MemberId } from "./member";
 import {
   BRIDGES,
   BRIDGE_DECK_Y,
@@ -15,6 +16,8 @@ import {
   castlesByDistance,
   gateOf,
   groundHeight,
+  ROCKS,
+  standingHeight,
   initWalker,
   onBridge,
   pathDistance,
@@ -24,6 +27,11 @@ import {
 } from "@/lib/game/world3d";
 
 type Props = {
+  /** While true (inside a castle) the field keeps its place but stops moving and drawing. */
+  paused?: boolean;
+  /** The member you walk as. null opens the picker. */
+  member: MemberId | null;
+  onMemberChange: (id: MemberId) => void;
   visited: ReadonlySet<string>;
   onEnter: (castleId: string) => void;
 };
@@ -99,7 +107,7 @@ function buildTrees(): THREE.Group {
   return g;
 }
 
-function box(w: number, h: number, d: number, color: THREE.ColorRepresentation) {
+export function box(w: number, h: number, d: number, color: THREE.ColorRepresentation) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color }));
   m.castShadow = true;
   m.receiveShadow = true;
@@ -202,46 +210,8 @@ function buildBridge(b: (typeof BRIDGES)[number]): THREE.Group {
   return g;
 }
 
-function buildSheep(): { group: THREE.Group; legs: THREE.Mesh[]; body: THREE.Group } {
-  const group = new THREE.Group();
-  const body = new THREE.Group();
-  const wool = new THREE.MeshLambertMaterial({ color: 0xfff4ec });
-  const skin = new THREE.MeshLambertMaterial({ color: 0xf2b8c6 });
-  const dark = new THREE.MeshLambertMaterial({ color: 0x3a2a2a });
-  const torso = new THREE.Mesh(new THREE.SphereGeometry(0.62, 14, 12), wool);
-  torso.scale.set(1, 0.9, 1.25);
-  torso.position.y = 0.95;
-  const puff = new THREE.Mesh(new THREE.SphereGeometry(0.4, 10, 8), wool);
-  puff.position.set(0, 1.4, -0.1);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 10), skin);
-  head.position.set(0, 1.25, 0.82);
-  const earL = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), skin);
-  earL.scale.set(1.4, 0.7, 0.8);
-  earL.position.set(0.38, 1.3, 0.8);
-  const earR = earL.clone();
-  earR.position.x = -0.38;
-  const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 6), dark);
-  eyeL.position.set(0.14, 1.32, 1.14);
-  const eyeR = eyeL.clone();
-  eyeR.position.x = -0.14;
-  const tuft = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 6), wool);
-  tuft.position.set(0, 1.58, 0.74);
-  body.add(torso, puff, head, earL, earR, eyeL, eyeR, tuft);
-  const legs: THREE.Mesh[] = [];
-  for (const [lx, lz] of [[0.3, 0.45], [-0.3, 0.45], [0.3, -0.45], [-0.3, -0.45]] as const) {
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.55, 6), dark);
-    leg.geometry.translate(0, -0.27, 0);
-    leg.position.set(lx, 0.62, lz);
-    legs.push(leg);
-    body.add(leg);
-  }
-  body.traverse((o) => ((o as THREE.Mesh).isMesh ? ((o as THREE.Mesh).castShadow = true) : undefined));
-  group.add(body);
-  return { group, legs, body };
-}
-
 /** A third-person overworld: walk, jump, look around, cross streams and visit castles. */
-export function World3DView({ visited, onEnter }: Props) {
+export function World3DView({ visited, onEnter, paused = false, member, onMemberChange }: Props) {
   const mount = useRef<HTMLDivElement>(null);
   const labelRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const arrowRef = useRef<HTMLDivElement>(null);
@@ -251,6 +221,10 @@ export function World3DView({ visited, onEnter }: Props) {
   const jumpQueued = useRef(false);
   const enterRef = useRef<() => void>(() => {});
   const visitedRef = useRef(visited);
+  const pausedRef = useRef(paused);
+  const memberRef = useRef<MemberId>(member ?? "may");
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const showPicker = member === null || pickerOpen;
   const [near, setNear] = useState<Castle | null>(null);
   const [stickPos, setStickPos] = useState<{ x: number; y: number } | null>(null);
   const [hudNote, setHudNote] = useState("");
@@ -258,7 +232,12 @@ export function World3DView({ visited, onEnter }: Props) {
 
   useEffect(() => {
     visitedRef.current = visited;
+    pausedRef.current = paused || member === null || pickerOpen;
+    if (member) memberRef.current = member;
   });
+  useEffect(() => {
+    if (!paused) mount.current?.focus({ preventScroll: true });
+  }, [paused]);
 
   useEffect(() => {
     const host = mount.current;
@@ -358,15 +337,12 @@ export function World3DView({ visited, onEnter }: Props) {
       const tufts = new THREE.InstancedMesh(tuftGeo, new THREE.MeshLambertMaterial({ color: 0x4faa4f }), 9000);
       const flowerGeo = new THREE.SphereGeometry(0.17, 6, 5);
       const flowers = new THREE.InstancedMesh(flowerGeo, new THREE.MeshLambertMaterial({ color: 0xffffff }), 1800);
-      const rockGeo = new THREE.DodecahedronGeometry(1, 0);
-      const rocks = new THREE.InstancedMesh(rockGeo, new THREE.MeshLambertMaterial({ color: 0x9a9a9a, flatShading: true }), 70);
       const m = new THREE.Matrix4();
       const col = new THREE.Color();
       const palette = [0xffffff, 0xffb3cf, 0xffe27a, 0xc9a7ff, 0xff8f8f];
       let nt = 0;
       let nf = 0;
-      let nr = 0;
-      for (let i = 0; i < 30000 && (nt < 9000 || nf < 1800 || nr < 70); i += 1) {
+      for (let i = 0; i < 30000 && (nt < 9000 || nf < 1800); i += 1) {
         const x = (rnd() * 2 - 1) * (WORLD_HALF - 6);
         const z = (rnd() * 2 - 1) * (WORLD_HALF - 6);
         const h = terrainHeight(x, z);
@@ -382,18 +358,22 @@ export function World3DView({ visited, onEnter }: Props) {
           flowers.setMatrixAt(nf, m);
           flowers.setColorAt(nf, col.set(palette[nf % palette.length]));
           nf += 1;
-        } else if (nr < 70 && rnd() < 0.03) {
-          const sc = 0.5 + rnd() * 1.1;
-          m.compose(new THREE.Vector3(x, h + sc * 0.3, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rnd() * 3, rnd() * 3, 0)), new THREE.Vector3(sc * 1.3, sc * 0.8, sc));
-          rocks.setMatrixAt(nr, m);
-          nr += 1;
         }
       }
       tufts.count = nt;
       flowers.count = nf;
-      rocks.count = nr;
-      rocks.castShadow = true;
-      scene.add(tufts, flowers, rocks);
+      scene.add(tufts, flowers);
+      // Rocks come from the same data the collision uses: low ones can be hopped onto.
+      const rockMesh = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: 0xa4a49c, flatShading: true }), ROCKS.length);
+      ROCKS.forEach((k, i) => {
+        const sy = k.h * 0.75;
+        m.compose(new THREE.Vector3(k.x, k.baseY + k.h - sy, k.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, i * 1.7, 0)), new THREE.Vector3(k.r * 1.05, sy, k.r * 1.05));
+        rockMesh.setMatrixAt(i, m);
+        rockMesh.setColorAt(i, col.setHSL(0.1, 0.05, 0.5 + ((i * 13) % 10) / 60));
+      });
+      rockMesh.castShadow = true;
+      rockMesh.receiveShadow = true;
+      scene.add(rockMesh);
     }
 
     // Beacons: a golden light pillar over every castle you have not visited, visible from far away.
@@ -525,7 +505,7 @@ export function World3DView({ visited, onEnter }: Props) {
     const mmCtx = mmCanvas?.getContext("2d") ?? null;
     let mmClock = 0;
 
-    const sheep = buildSheep();
+    const sheep = buildMember(memberRef.current);
     scene.add(sheep.group);
 
     let walker = initWalker();
@@ -612,6 +592,7 @@ export function World3DView({ visited, onEnter }: Props) {
       raf = requestAnimationFrame(frame);
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
+      if (pausedRef.current) return;
       t += dt;
 
       // Camera-relative input.
@@ -634,7 +615,11 @@ export function World3DView({ visited, onEnter }: Props) {
         setHudNote("");
       }
 
-      // Sheep pose.
+      // Cut-out pose: follows the chosen member, turns toward the side you walk to and keeps its shadow on the floor.
+      sheep.setMember(memberRef.current);
+      if (right > 0.2) sheep.setFlip(1);
+      else if (right < -0.2) sheep.setFlip(-1);
+      sheep.setDrop(Math.max(0, walker.y - standingHeight(walker.x, walker.z, walker.y)));
       sheep.group.position.set(walker.x, walker.y, walker.z);
       let dy = walker.yaw - sheep.group.rotation.y;
       dy = Math.atan2(Math.sin(dy), Math.cos(dy));
@@ -851,6 +836,39 @@ export function World3DView({ visited, onEnter }: Props) {
         </div>
       ))}
 
+      {showPicker && (
+        <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 bg-black/55 p-4 backdrop-blur-sm">
+          <p className="text-center text-base font-bold text-white">함께 걸을 멤버를 골라요</p>
+          <ul className="grid w-full max-w-md grid-cols-3 gap-2 sm:grid-cols-5">
+            {MEMBER_IDS.map((id) => (
+              <li key={id}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onMemberChange(id);
+                    setPickerOpen(false);
+                  }}
+                  aria-label={`${MEMBER_NAMES[id]} 고르기`}
+                  className={`flex w-full flex-col items-center gap-1 rounded-2xl bg-white/90 p-1.5 shadow ring-2 transition active:scale-95 ${member === id ? "ring-village-gold" : "ring-transparent"}`}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`/game/guides/${id}-cut.webp`} alt="" className="h-24 w-auto" />
+                  <span className="text-xs font-bold text-village-plum">{MEMBER_NAMES[id]}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {member !== null && !showPicker && (
+        <button
+          type="button"
+          onClick={() => setPickerOpen(true)}
+          className="absolute top-2 left-2 z-10 h-9 rounded-full bg-white/90 px-3 text-xs font-bold text-village-plum shadow"
+        >
+          👤 {MEMBER_NAMES[member]}
+        </button>
+      )}
       <div className="pointer-events-none absolute inset-x-0 top-2 flex flex-col items-center gap-1">
         <div className="flex items-center gap-2 rounded-full bg-white/90 px-3 py-1.5 text-xs font-semibold text-village-plum shadow">
           <div ref={arrowRef} aria-hidden className="text-base leading-none">⬆️</div>

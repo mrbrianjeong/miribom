@@ -21,6 +21,21 @@ vi.mock("../game/catch-game", () => ({ CatchGame: stubGame }));
 vi.mock("../game/whack-game", () => ({ WhackGame: stubGame }));
 vi.mock("../game/stack-game", () => ({ StackGame: stubGame }));
 
+// The castle hall is 3D too: one button per card and one to leave.
+vi.mock("../game/castle-hall", () => ({
+  CastleHall: ({ name, cards, onOpenCard, onExit }: { name: string; cards: { id: string; title: string }[]; onOpenCard: (id: string) => void; onExit: () => void }) => (
+    <div>
+      <h2>{name} 안</h2>
+      {cards.map((c) => (
+        <button key={c.id} onClick={() => onOpenCard(c.id)}>
+          {c.title} 열기
+        </button>
+      ))}
+      <button onClick={onExit}>들판으로</button>
+    </div>
+  ),
+}));
+
 // WebGL does not exist in jsdom. The 3D field is stubbed to one button per castle; the walking itself is tested in lib/game.
 vi.mock("../game/world3d-view", async () => {
   const { CASTLES } = await import("@/lib/game/world3d");
@@ -64,7 +79,7 @@ async function closeDialog() {
 /** Opens the castle, picks the card, starts its game and wins. Leaves the game dialog open. */
 async function winCard(castleName: RegExp, cardName: RegExp) {
   fireEvent.click(building(castleName));
-  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: cardName }));
+  fireEvent.click(await screen.findByRole("button", { name: cardName }));
   const game = await screen.findByRole("dialog");
   fireEvent.click(within(game).getByRole("button", { name: /게임 시작/ }));
   fireEvent.click(within(game).getByRole("button", { name: "게임 성공" }));
@@ -108,7 +123,7 @@ describe("FortuneVillage", () => {
   test("게임에 져도 다시 도전할 수 있고, 세 번 지면 그냥 받기가 열려 풀이가 막히지 않는다", async () => {
     render(<FortuneVillage access="ready" result={result} />);
     fireEvent.click(building(/운명의 도서관 성/));
-    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: /사주 원국/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /사주 원국/ }));
     const game = await screen.findByRole("dialog");
     fireEvent.click(within(game).getByRole("button", { name: /게임 시작/ }));
 
@@ -133,6 +148,14 @@ describe("FortuneVillage", () => {
     await winCard(/운명의 도서관 성/, /보정 내역과 대운/);
     await closeDialog();
     expect(building(/운명의 도서관 성.*완료/)).toBeInTheDocument();
+  });
+
+  test("성에 들어가면 성 안이 열리고 나가면 들판으로 돌아온다", () => {
+    render(<FortuneVillage access="ready" result={result} />);
+    fireEvent.click(building(/운명의 도서관 성/));
+    expect(screen.getByRole("heading", { name: /운명의 도서관 성 안/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "들판으로" }));
+    expect(screen.queryByRole("heading", { name: /성 안/ })).not.toBeInTheDocument();
   });
 
   test("본인 결과의 진행은 이 브라우저에 남고 지인 결과는 남지 않는다", async () => {

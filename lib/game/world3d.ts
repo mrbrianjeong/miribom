@@ -115,6 +115,47 @@ function buildTrees(): Circle[] {
 }
 export const TREES: Circle[] = buildTrees();
 
+export type Rock = Circle & { h: number; baseY: number };
+
+function buildRocks(): Rock[] {
+  const rng = mulberry32(777);
+  const rocks: Rock[] = [];
+  let guard = 0;
+  while (rocks.length < 70 && guard < 8000) {
+    guard += 1;
+    const x = (rng() * 2 - 1) * (WORLD_HALF - 8);
+    const z = (rng() * 2 - 1) * (WORLD_HALF - 8);
+    if (Math.hypot(x, z) > 120) continue;
+    if (Math.hypot(x - SPAWN.x, z - SPAWN.z) < 10) continue;
+    if (CASTLES.some((c) => Math.hypot(x - c.x, z - c.z) < 24)) continue;
+    if (HOUSES.some((h) => Math.hypot(x - h.x, z - h.z) < 8)) continue;
+    if (TREES.some((t) => Math.hypot(x - t.x, z - t.z) < 3.5)) continue;
+    if (BRIDGES.some((b) => Math.abs(x - b.x) < b.halfLen + 5 && Math.abs(z - b.z) < b.halfWid + 6)) continue;
+    const base = terrainHeight(x, z);
+    if (base < WATER_LEVEL + 0.8 || base > 7) continue;
+    const r = 1.1 + rng() * 1.1;
+    // Low enough to hop onto (a jump reaches about 1.9), a few taller ones to walk around.
+    const h = rng() < 0.8 ? 0.7 + rng() * 0.9 : 2.6 + rng() * 1.2;
+    rocks.push({ x, z, r, h, baseY: base });
+  }
+  return rocks;
+}
+export const ROCKS: Rock[] = buildRocks();
+
+/** Top of the rock under (x, z), if you are standing over it. */
+function rockTopAt(x: number, z: number): number {
+  let top = -Infinity;
+  for (const k of ROCKS) if (Math.hypot(x - k.x, z - k.z) < k.r * 0.85) top = Math.max(top, k.baseY + k.h);
+  return top;
+}
+
+/** Floor under a walker at height `y`: the ground, or a rock top once you are high enough to be on it. */
+export function standingHeight(x: number, z: number, y: number): number {
+  const g = groundHeight(x, z);
+  const top = rockTopAt(x, z);
+  return top > g && y >= top - 0.35 ? top : g;
+}
+
 export const CASTLE_BLOCK_R = 12;
 export const OBSTACLES: Circle[] = [
   ...TREES,
@@ -145,7 +186,18 @@ export function initWalker(x = SPAWN.x, z = SPAWN.z): Walker {
   return { x, y: groundHeight(x, z), z, vy: 0, yaw: 0, grounded: true, moving: false, safeX: x, safeZ: z, splashed: false };
 }
 
-function pushOut(x: number, z: number): [number, number] {
+function pushOut(x: number, z: number, y: number): [number, number] {
+  for (const k of ROCKS) {
+    if (y >= k.baseY + k.h - 0.35) continue;
+    const dx = x - k.x;
+    const dz = z - k.z;
+    const d = Math.hypot(dx, dz);
+    const min = k.r * 0.85 + WALKER_R;
+    if (d < min) {
+      x = d === 0 ? k.x + min : k.x + (dx / d) * min;
+      z = d === 0 ? k.z : k.z + (dz / d) * min;
+    }
+  }
   for (const o of OBSTACLES) {
     const dx = x - o.x;
     const dz = z - o.z;
@@ -179,7 +231,7 @@ export function stepWalker(w: Walker, input: WalkInput, dt: number): Walker {
       z = w.z;
     }
   }
-  [x, z] = pushOut(x, z);
+  [x, z] = pushOut(x, z, w.y);
 
   let vy = w.vy;
   let y = w.y;
@@ -188,7 +240,7 @@ export function stepWalker(w: Walker, input: WalkInput, dt: number): Walker {
     vy = JUMP_SPEED;
     grounded = false;
   }
-  const gh = groundHeight(x, z);
+  const gh = standingHeight(x, z, w.y);
   let splashed = false;
   let safeX = w.safeX;
   let safeZ = w.safeZ;
