@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { AlertCircleIcon, SparklesIcon } from "lucide-react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -82,6 +82,17 @@ export function FortuneInputForm({ today, onSubmit, calendarChecks, defaultValue
   const [errors, setErrors] = useState<FortuneInputErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const formRef = useRef<HTMLFormElement>(null);
+  // Counts failed submits, so each one moves the view to the first wrong field.
+  const [invalidTick, setInvalidTick] = useState(0);
+
+  useEffect(() => {
+    if (invalidTick === 0) return;
+    const first = formRef.current?.querySelector<HTMLElement>("[aria-invalid=true]");
+    if (!first) return;
+    first.scrollIntoView?.({ behavior: "smooth", block: "center" });
+    (first.matches("input,button,select,textarea") ? first : first.querySelector<HTMLElement>("button,input") ?? first).focus({ preventScroll: true });
+  }, [invalidTick]);
 
   function update<K extends keyof FortuneInputDraft>(key: K, value: FortuneInputDraft[K]) {
     setDraft((prev) => ({ ...prev, [key]: value }));
@@ -94,6 +105,7 @@ export function FortuneInputForm({ today, onSubmit, calendarChecks, defaultValue
     const result = validateFortuneInput(draft, today, calendarChecks);
     if (!result.ok) {
       setErrors(result.errors);
+      setInvalidTick((n) => n + 1);
       return;
     }
     setErrors({});
@@ -106,9 +118,10 @@ export function FortuneInputForm({ today, onSubmit, calendarChecks, defaultValue
   }
 
   const isAcquaintance = draft.subject === "acquaintance";
+  const errorMessages = Object.values(errors).filter((m): m is string => Boolean(m));
 
   return (
-    <form onSubmit={handleSubmit} noValidate>
+    <form ref={formRef} onSubmit={handleSubmit} noValidate>
       <FieldGroup>
         <FieldSet>
           <FieldLegend variant="label">누구의 운세를 볼까요?</FieldLegend>
@@ -235,7 +248,7 @@ export function FortuneInputForm({ today, onSubmit, calendarChecks, defaultValue
           <ToggleGroup
             aria-label="성별"
             variant="outline"
-            className="w-full"
+            className="w-full rounded-md aria-invalid:ring-2 aria-invalid:ring-destructive/60"
             value={draft.gender ? [draft.gender] : []}
             onValueChange={(value) => update("gender", value[0] === "남" || value[0] === "여" ? value[0] : "")}
             aria-invalid={Boolean(errors.gender) || undefined}
@@ -273,6 +286,20 @@ export function FortuneInputForm({ today, onSubmit, calendarChecks, defaultValue
           </Select>
           <FieldDescription>출생지 경도로 태어난 시각을 보정해요. 해외 출생이면 비워 두세요.</FieldDescription>
         </Field>
+
+        {errorMessages.length > 0 && (
+          <Alert variant="destructive" role="alert">
+            <AlertCircleIcon />
+            <AlertTitle>입력을 확인해 주세요</AlertTitle>
+            <AlertDescription>
+              <ul className="flex flex-col gap-0.5">
+                {errorMessages.map((message) => (
+                  <li key={message}>{message}</li>
+                ))}
+              </ul>
+            </AlertDescription>
+          </Alert>
+        )}
 
         {submitError && (
           <Alert variant="destructive">

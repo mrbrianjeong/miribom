@@ -97,14 +97,23 @@ export function FortuneVillage({
     return open;
   }, [collected, completed]);
 
+  const panelCredits = premium?.credits && remaining !== null ? { granted: premium.credits.granted, remaining } : null;
+  // Result screen: the premium reading is right there under the free one.
   const premiumPanel =
+    premium && access === "ready" && result ? (
+      <PremiumPanel source={premium.source} credits={panelCredits} onRemainingChange={setRemaining} result={result} />
+    ) : null;
+  // Village home: a short card that leads to it.
+  const homePremium =
     premium && access === "ready" && result ? (
       <PremiumPanel
         source={premium.source}
-        credits={
-          premium.credits && remaining !== null ? { granted: premium.credits.granted, remaining } : null
-        }
+        credits={panelCredits}
         onRemainingChange={setRemaining}
+        onOpen={() => {
+          setView("list");
+          window.setTimeout(() => document.getElementById("premium")?.scrollIntoView?.({ block: "start" }), 60);
+        }}
       />
     ) : null;
 
@@ -164,7 +173,7 @@ export function FortuneVillage({
           tarot={tarot}
         />
 
-        {premiumPanel}
+        {homePremium}
         {children}
         <EntertainmentNotice />
       </div>
