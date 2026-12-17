@@ -19,6 +19,22 @@
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
   --color-chart-5: var(--chart-5);
+  /* Village map palette (docs/game-assets.md). Scoped to the map surface. */
+  --color-village-sky: var(--village-sky);
+  --color-village-grass: var(--village-grass);
+  --color-village-path: var(--village-path);
+  --color-village-library-body: var(--village-library-body);
+  --color-village-library-roof: var(--village-library-roof);
+  --color-village-shop-body: var(--village-shop-body);
+  --color-village-shop-roof: var(--village-shop-roof);
+  --color-village-cafe-body: var(--village-cafe-body);
+  --color-village-cafe-roof: var(--village-cafe-roof);
+  --color-village-observatory-body: var(--village-observatory-body);
+  --color-village-observatory-roof: var(--village-observatory-roof);
+  --color-village-atelier-body: var(--village-atelier-body);
+  --color-village-atelier-roof: var(--village-atelier-roof);
+  --color-village-home-body: var(--village-home-body);
+  --color-village-home-roof: var(--village-home-roof);
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);
   --color-chart-2: var(--chart-2);
@@ -81,6 +97,21 @@
   --sidebar-ring: oklch(0.714 0.014 41.2);
   --background: oklch(1 0 0);
   --foreground: oklch(0.147 0.004 49.3);
+  --village-sky: oklch(0.95 0.03 235);
+  --village-grass: oklch(0.91 0.07 150);
+  --village-path: oklch(0.94 0.05 85);
+  --village-library-body: oklch(0.94 0.04 300);
+  --village-library-roof: oklch(0.62 0.12 300);
+  --village-shop-body: oklch(0.96 0.05 85);
+  --village-shop-roof: oklch(0.72 0.13 70);
+  --village-cafe-body: oklch(0.95 0.04 20);
+  --village-cafe-roof: oklch(0.66 0.14 20);
+  --village-observatory-body: oklch(0.92 0.03 260);
+  --village-observatory-roof: oklch(0.48 0.1 265);
+  --village-atelier-body: oklch(0.95 0.05 165);
+  --village-atelier-roof: oklch(0.62 0.1 165);
+  --village-home-body: oklch(0.97 0.02 70);
+  --village-home-roof: oklch(0.55 0.18 17);
 }
 
 .dark {
@@ -115,6 +146,21 @@
   --sidebar-accent-foreground: oklch(0.986 0.002 67.8);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.547 0.021 43.1);
+  --village-sky: oklch(0.27 0.04 255);
+  --village-grass: oklch(0.33 0.06 155);
+  --village-path: oklch(0.38 0.04 85);
+  --village-library-body: oklch(0.4 0.05 300);
+  --village-library-roof: oklch(0.55 0.12 300);
+  --village-shop-body: oklch(0.45 0.06 85);
+  --village-shop-roof: oklch(0.62 0.12 70);
+  --village-cafe-body: oklch(0.42 0.05 20);
+  --village-cafe-roof: oklch(0.58 0.14 20);
+  --village-observatory-body: oklch(0.36 0.04 260);
+  --village-observatory-roof: oklch(0.5 0.1 265);
+  --village-atelier-body: oklch(0.42 0.06 165);
+  --village-atelier-roof: oklch(0.55 0.1 165);
+  --village-home-body: oklch(0.44 0.03 70);
+  --village-home-roof: oklch(0.52 0.17 17);
 }
 
 @layer base {
@@ -127,4 +173,21 @@
   html {
     @apply font-sans;
   }
+}
+/* Village motion. Everything is wrapped in motion-safe: utilities so reduced motion gets static art. */
+@keyframes village-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+@keyframes village-pulse-ring {
+  0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--primary) 45%, transparent); }
+  100% { box-shadow: 0 0 0 10px transparent; }
+}
+@keyframes village-flip-in {
+  from { transform: perspective(600px) rotateY(80deg); opacity: 0; }
+  to { transform: perspective(600px) rotateY(0); opacity: 1; }
+}
+@keyframes village-pop {
+  from { transform: scale(0.85); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
 }
