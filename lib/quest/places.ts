@@ -136,3 +136,10 @@ export function isDeckComplete(owned: readonly TarotId[]): boolean {
 export function nextMissionId(owned: readonly TarotId[]): string | undefined {
   return MISSION_CATALOG.find((x) => !owned.includes(x.award))?.id;
 }
+
+export const TAROT_KO: Record<TarotId, string> = {
+  fool: "바보", magician: "마법사", "high-priestess": "여사제", empress: "여황제", emperor: "황제",
+  hierophant: "교황", lovers: "연인", chariot: "전차", strength: "힘", hermit: "은둔자",
+  wheel: "운명의 수레바퀴", justice: "정의", hanged: "매달린 사람", death: "죽음", temperance: "절제",
+  devil: "악마", tower: "탑", star: "별", moon: "달", sun: "태양", judgement: "심판", world: "세계",
+};
