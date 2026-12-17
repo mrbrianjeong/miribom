@@ -107,7 +107,7 @@ describe("FortuneVillage", () => {
     fireEvent.click(building(/행운의 상점/));
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getAllByRole("button", { name: /카드 받기/ })[0]);
-    expect(within(dialog).getByText("검수를 마친 뒤에 공개돼요")).toBeInTheDocument();
+    expect(within(dialog).getByText("풀이 문장은 검수 후 공개돼요")).toBeInTheDocument();
     expect(within(dialog).queryByText(PENDING_TEXT)).not.toBeInTheDocument();
   });
 
@@ -125,6 +125,41 @@ describe("FortuneVillage", () => {
     expect(await screen.findByRole("heading", { level: 2, name: "사주 원국" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "마을로 돌아가기" }));
     expect(screen.getByRole("heading", { level: 1, name: /미리봄 마을/ })).toBeInTheDocument();
+  });
+
+  test("계산이 끝나면 카드를 하나도 안 받아도 내 사주 결과 보기 버튼이 있고, 누르면 원국 표가 보인다", async () => {
+    render(<FortuneVillage access="ready" result={result} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "내 사주 결과 보기" }));
+    expect(await screen.findByRole("heading", { level: 2, name: "사주 원국" })).toBeInTheDocument();
+    expect(screen.getAllByRole("columnheader", { name: "일주" }).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: "마을로 돌아가기" }));
+    expect(screen.getByRole("button", { name: "내 사주 결과 보기" })).toBeInTheDocument();
+  });
+
+  test("손님과 입력 전에는 내 사주 결과 보기 버튼이 없다", () => {
+    const { unmount } = render(<FortuneVillage access="guest" />);
+    expect(screen.queryByRole("button", { name: "내 사주 결과 보기" })).not.toBeInTheDocument();
+    unmount();
+    render(<FortuneVillage access="needs-input" />);
+    expect(screen.queryByRole("button", { name: "내 사주 결과 보기" })).not.toBeInTheDocument();
+  });
+
+  test("승인 문장이 하나도 없어도 결과 목록에 원국 표와 근거 칩이 보인다", async () => {
+    const pending = buildDummyResult();
+    pending.annual.summary = PENDING_TEXT;
+    pending.annual.findings = pending.annual.findings.map((f) => ({ ...f, text: PENDING_TEXT }));
+    pending.themes = pending.themes.map((t) => ({ ...t, paragraphs: [PENDING_TEXT] }));
+    pending.months = pending.months.map((m) => ({ ...m, text: PENDING_TEXT }));
+    render(<FortuneVillage access="ready" result={pending} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "내 사주 결과 보기" }));
+    expect(await screen.findByRole("heading", { level: 2, name: "사주 원국" })).toBeInTheDocument();
+    expect(screen.queryByText(PENDING_TEXT)).not.toBeInTheDocument();
+    expect(screen.getAllByText("풀이 문장은 검수 후 공개돼요").length).toBeGreaterThan(0);
+    const firstBasis = pending.annual.findings[0].basis;
+    expect(screen.getAllByText(firstBasis).length).toBeGreaterThan(0);
+    for (const t of pending.themes) for (const b of t.basis) expect(screen.getAllByText(b).length).toBeGreaterThan(0);
   });
 
   test("프리미엄 설정이 있으면 마을과 전체 결과 목록 양쪽에 버튼과 남은 횟수가 보인다", async () => {
