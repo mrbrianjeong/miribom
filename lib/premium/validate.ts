@@ -57,7 +57,14 @@ function parse(raw: string): unknown {
   }
 }
 
-export function validateReading(raw: string, facts: ReadingFacts, character: StyleCard): ValidationResult {
+export function validateReading(
+  raw: string,
+  facts: ReadingFacts,
+  character: StyleCard,
+  /** The prepared reading reads all twelve months, so its check allows more lines per section. */
+  options: { maxLinesPerSection?: number } = {},
+): ValidationResult {
+  const maxLines = options.maxLinesPerSection ?? MAX_LINES_PER_SECTION;
   let data: unknown;
   try {
     data = parse(raw);
@@ -89,7 +96,7 @@ export function validateReading(raw: string, facts: ReadingFacts, character: Sty
   if (!increasing || !allowed || !complete) return { ok: false, failure: "bad_sections" };
 
   for (const { lines } of sections) {
-    if (lines.length > MAX_LINES_PER_SECTION) return { ok: false, failure: "line_length" };
+    if (lines.length > maxLines) return { ok: false, failure: "line_length" };
     if (lines.some((l) => l.length < LINE_MIN_CHARS || l.length > LINE_MAX_CHARS)) return { ok: false, failure: "line_length" };
   }
 
