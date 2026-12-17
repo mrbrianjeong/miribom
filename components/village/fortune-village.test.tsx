@@ -16,18 +16,31 @@ function stubGame({ onFinish }: { onFinish: (won: boolean) => void }) {
     </div>
   );
 }
-vi.mock("../game/rps-game", () => ({ RpsGame: stubGame }));
-vi.mock("../game/dice-game", () => ({ DiceGame: stubGame }));
-vi.mock("../game/ladder-game", () => ({ LadderGame: stubGame }));
-vi.mock("../game/run-game", () => ({ RunGame: stubGame }));
-vi.mock("../game/rope-game", () => ({ RopeGame: stubGame }));
-vi.mock("../game/redlight-game", () => ({ RedLightGame: stubGame }));
+vi.mock("../game/flappy-game", () => ({ FlappyGame: stubGame }));
+vi.mock("../game/catch-game", () => ({ CatchGame: stubGame }));
+vi.mock("../game/whack-game", () => ({ WhackGame: stubGame }));
+vi.mock("../game/stack-game", () => ({ StackGame: stubGame }));
+
+// WebGL does not exist in jsdom. The 3D field is stubbed to one button per castle; the walking itself is tested in lib/game.
+vi.mock("../game/world3d-view", async () => {
+  const { CASTLES } = await import("@/lib/game/world3d");
+  return {
+    World3DView: ({ visited, onEnter }: { visited: ReadonlySet<string>; onEnter: (id: string) => void }) => (
+      <div>
+        {CASTLES.map((c) => (
+          <button key={c.id} onClick={() => onEnter(c.id)}>
+            {c.name} {visited.has(c.id) ? "(완료)" : "(안 가 봄)"}
+          </button>
+        ))}
+      </div>
+    ),
+  };
+});
 
 import { PENDING_TEXT as ENGINE_PENDING_TEXT } from "@/lib/fortune/engine-adapter";
 
 beforeEach(() => {
   window.localStorage.clear();
-  // The walk to a building is skipped under reduced motion, so the dialog opens at once.
   window.matchMedia = ((query: string) => ({
     matches: true,
     media: query,
@@ -39,7 +52,7 @@ afterEach(cleanup);
 
 const result = buildDummyResult();
 
-/** Closes every open dialog (a card's game closes back into its building). */
+/** Closes every open dialog (a card's game closes back into its castle). */
 async function closeDialog() {
   while (screen.queryByRole("dialog")) {
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Close" }));
@@ -48,9 +61,9 @@ async function closeDialog() {
   }
 }
 
-/** Opens the building, picks the card, starts its game and wins. Leaves the game dialog open. */
-async function winCard(buildingName: RegExp, cardName: RegExp) {
-  fireEvent.click(building(buildingName));
+/** Opens the castle, picks the card, starts its game and wins. Leaves the game dialog open. */
+async function winCard(castleName: RegExp, cardName: RegExp) {
+  fireEvent.click(building(castleName));
   fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: cardName }));
   const game = await screen.findByRole("dialog");
   fireEvent.click(within(game).getByRole("button", { name: /게임 시작/ }));
@@ -66,10 +79,10 @@ describe("FortuneVillage", () => {
     expect(PENDING_TEXT).toBe(ENGINE_PENDING_TEXT);
   });
 
-  test("손님은 건물을 눌러도 카드 대신 로그인 안내를 받는다", async () => {
+  test("손님은 성에 들어가도 카드 대신 로그인 안내를 받는다", async () => {
     render(<FortuneVillage access="guest" />);
 
-    fireEvent.click(building(/운명의 도서관/));
+    fireEvent.click(building(/운명의 도서관 성/));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByRole("link", { name: /로그인하고 시작하기/ })).toHaveAttribute("href", "/fortune");
     expect(within(dialog).queryByRole("button", { name: /도전/ })).not.toBeInTheDocument();
@@ -79,7 +92,7 @@ describe("FortuneVillage", () => {
     render(<FortuneVillage access="ready" result={result} />);
 
     expect(screen.getByText("0/10")).toBeInTheDocument();
-    await winCard(/운명의 도서관/, /사주 원국 카드/);
+    await winCard(/운명의 도서관 성/, /사주 원국/);
 
     const game = screen.getByRole("dialog");
     expect(within(game).getByText("카드를 받았어요! 🎉")).toBeInTheDocument();
@@ -94,8 +107,8 @@ describe("FortuneVillage", () => {
 
   test("게임에 져도 다시 도전할 수 있고, 세 번 지면 그냥 받기가 열려 풀이가 막히지 않는다", async () => {
     render(<FortuneVillage access="ready" result={result} />);
-    fireEvent.click(building(/운명의 도서관/));
-    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: /사주 원국 카드/ }));
+    fireEvent.click(building(/운명의 도서관 성/));
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: /사주 원국/ }));
     const game = await screen.findByRole("dialog");
     fireEvent.click(within(game).getByRole("button", { name: /게임 시작/ }));
 
@@ -110,31 +123,21 @@ describe("FortuneVillage", () => {
     expect(screen.getByText("1/10")).toBeInTheDocument();
   });
 
-  test("나의 집은 카드 3장을 모아야 열린다", async () => {
+  test("성의 카드를 모두 받으면 그 성이 완료로 표시된다", async () => {
     render(<FortuneVillage access="ready" result={result} />);
 
-    expect(building(/나의 집, 카드 3장을 모으면 열려요/)).toBeInTheDocument();
-    fireEvent.click(building(/나의 집/));
-    expect(await screen.findByText(/카드 3장 이상 모으면 열려요/)).toBeInTheDocument();
+    expect(building(/운명의 도서관 성.*안 가 봄/)).toBeInTheDocument();
+    await winCard(/운명의 도서관 성/, /사주 원국/);
     await closeDialog();
-
-    await winCard(/운명의 도서관/, /사주 원국 카드/);
+    expect(building(/운명의 도서관 성.*안 가 봄/)).toBeInTheDocument();
+    await winCard(/운명의 도서관 성/, /보정 내역과 대운/);
     await closeDialog();
-    await winCard(/운명의 도서관/, /대운 카드/);
-    await closeDialog();
-    await winCard(/행운의 상점/, /재물 카드/);
-    await closeDialog();
-
-    fireEvent.click(building(/나의 집, 종합 결과 · 기록, 카드 0\/2/));
-    const home = await screen.findByRole("dialog");
-    expect(within(home).getAllByRole("button", { name: /도전하기/ })).toHaveLength(2);
-    expect(within(home).getByRole("button", { name: /전체 결과 보기/ })).toBeInTheDocument();
-    expect(within(home).getByRole("link", { name: /기록/ })).toHaveAttribute("href", "/fortune/history");
+    expect(building(/운명의 도서관 성.*완료/)).toBeInTheDocument();
   });
 
   test("본인 결과의 진행은 이 브라우저에 남고 지인 결과는 남지 않는다", async () => {
     const { unmount } = render(<FortuneVillage access="ready" result={result} storageKey="self" />);
-    await winCard(/행운의 상점/, /재물 카드/);
+    await winCard(/행운의 시장 성/, /재물/);
     unmount();
 
     render(<FortuneVillage access="ready" result={result} storageKey="self" />);
@@ -151,7 +154,7 @@ describe("FortuneVillage", () => {
     pending.themes = pending.themes.map((t) => ({ ...t, paragraphs: [PENDING_TEXT] }));
     render(<FortuneVillage access="ready" result={pending} />);
 
-    await winCard(/행운의 상점/, /재물 카드/);
+    await winCard(/행운의 시장 성/, /재물/);
     const dialog = screen.getByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "카드 풀이 보기" }));
     expect(within(dialog).getByText("준비된 풀이 문장이 없어요")).toBeInTheDocument();

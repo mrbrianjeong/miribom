@@ -4,6 +4,8 @@
 import type { GameId } from "../game/types";
 import { GUIDE_BY_ID, type GuideInfo } from "./guides";
 
+export type VillageAccess = "guest" | "needs-input" | "ready";
+
 export type BuildingId = "library" | "shop" | "cafe" | "observatory" | "atelier" | "home";
 
 export type CardId =
@@ -203,14 +205,14 @@ export const ROOM_ART: Partial<Record<BuildingId, { src: string; alt: string }>>
 
 /** The mini game that hands out each card. Games repeat across cards, with a different title and tarot picture each time. */
 export const GAME_OF_CARD: Record<CardId, GameId> = {
-  natal: "rps",
-  luck: "dice",
-  annual: "dice",
-  love: "ladder",
-  zodiac: "ladder",
-  wealth: "run",
-  months: "run",
-  career: "rope",
-  growth: "rope",
-  relations: "redlight",
+  natal: "flappy",
+  annual: "flappy",
+  love: "flappy",
+  luck: "catch",
+  wealth: "catch",
+  growth: "catch",
+  career: "whack",
+  relations: "whack",
+  months: "stack",
+  zodiac: "stack",
 };
