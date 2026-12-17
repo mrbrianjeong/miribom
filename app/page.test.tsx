@@ -1,14 +1,17 @@
 import { render, screen } from "@testing-library/react";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 
 import Home from "@/app/page";
 
-test("홈 화면은 신년 운세 소개와 운세 보기 링크를 보여준다", () => {
-  render(<Home />);
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => ({ auth: { getClaims: async () => ({ data: null }) } }),
+}));
 
-  expect(screen.getByRole("heading", { level: 1, name: /신년 운세, 미리봄/ })).toBeInTheDocument();
-  const links = screen.getAllByRole("link", { name: /운세 보/ });
-  expect(links.length).toBeGreaterThanOrEqual(2);
-  for (const link of links) expect(link).toHaveAttribute("href", "/fortune");
+test("로그인 전 홈은 마을 지도, 건물 6곳, 시작 안내와 재미로 보는 운세 안내를 보여준다", async () => {
+  render(await Home());
+
+  expect(screen.getByRole("heading", { level: 1, name: "미리봄 마을" })).toBeInTheDocument();
+  expect(screen.getAllByRole("button", { name: /카드 0\/\d/ })).toHaveLength(6);
+  expect(screen.getByRole("link", { name: /운세 보러 가기/ })).toHaveAttribute("href", "/fortune");
   expect(screen.getByText("재미로 보는 운세")).toBeInTheDocument();
 });

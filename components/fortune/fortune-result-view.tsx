@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AlertCircleIcon, CloudOffIcon, InfoIcon, RotateCcwIcon } from "lucide-react";
+import { AlertCircleIcon, CloudOffIcon, InfoIcon, MapIcon, RotateCcwIcon } from "lucide-react";
 
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -28,9 +28,11 @@ type FortuneResultViewProps = {
   saveRetryHref?: string;
   /** When set, "다시 입력" calls this instead of linking (result shown in place on the input page). */
   onRestart?: () => void;
+  /** When set, a "마을로 돌아가기" button returns to the village map. */
+  onBack?: () => void;
 };
 
-export function FortuneResultView({ state, inputHref = "/fortune", saveRetryHref, onRestart }: FortuneResultViewProps) {
+export function FortuneResultView({ state, inputHref = "/fortune", saveRetryHref, onRestart, onBack }: FortuneResultViewProps) {
   return (
     <main className="flex flex-1 flex-col items-center px-4 pb-8 pt-4 md:px-6 md:py-12">
       <div className="flex w-full max-w-3xl flex-col gap-4">
@@ -44,13 +46,14 @@ export function FortuneResultView({ state, inputHref = "/fortune", saveRetryHref
           inputHref={inputHref}
           saveRetryHref={saveRetryHref}
           onRestart={onRestart}
+          onBack={onBack}
         />
       )}
     </main>
   );
 }
 
-function EntertainmentNotice() {
+export function EntertainmentNotice() {
   return (
     <Alert>
       <InfoIcon />
@@ -66,10 +69,12 @@ function ResultHeader({
   result,
   inputHref,
   onRestart,
+  onBack,
 }: {
   result: FortuneResult;
   inputHref: string;
   onRestart?: () => void;
+  onBack?: () => void;
 }) {
   const isSelf = result.subject.type === "self";
   return (
@@ -83,22 +88,30 @@ function ResultHeader({
         </div>
         <h1 className="font-heading text-2xl font-semibold tracking-tight">{result.subject.name}님의 신년 운세</h1>
       </div>
-      {onRestart ? (
-        <Button variant="outline" size="sm" onClick={onRestart}>
-          <RotateCcwIcon data-icon="inline-start" />
-          다시 입력
-        </Button>
-      ) : (
-        <Link href={inputHref} className={buttonVariants({ variant: "outline", size: "sm" })}>
-          <RotateCcwIcon data-icon="inline-start" />
-          다시 입력
-        </Link>
-      )}
+      <div className="flex flex-wrap gap-2">
+        {onBack && (
+          <Button variant="outline" size="sm" onClick={onBack}>
+            <MapIcon data-icon="inline-start" />
+            마을로 돌아가기
+          </Button>
+        )}
+        {onRestart ? (
+          <Button variant="outline" size="sm" onClick={onRestart}>
+            <RotateCcwIcon data-icon="inline-start" />
+            다시 입력
+          </Button>
+        ) : (
+          <Link href={inputHref} className={buttonVariants({ variant: "outline", size: "sm" })}>
+            <RotateCcwIcon data-icon="inline-start" />
+            다시 입력
+          </Link>
+        )}
+      </div>
     </header>
   );
 }
 
-function SaveStatusNotice({ save, saveRetryHref }: { save: SaveStatus; saveRetryHref?: string }) {
+export function SaveStatusNotice({ save, saveRetryHref }: { save: SaveStatus; saveRetryHref?: string }) {
   if (save === "saved") return null;
   if (save === "not-stored") {
     return (
@@ -130,12 +143,14 @@ function ReadyState({
   inputHref,
   saveRetryHref,
   onRestart,
+  onBack,
 }: {
   result: FortuneResult;
   save: SaveStatus;
   inputHref: string;
   saveRetryHref?: string;
   onRestart?: () => void;
+  onBack?: () => void;
 }) {
   const currentLuck = result.luck.currentIndex === null ? null : result.luck.pillars[result.luck.currentIndex];
   return (
@@ -143,7 +158,7 @@ function ReadyState({
     <div className="flex w-full max-w-4xl flex-col gap-4 md:grid md:grid-cols-[8rem_minmax(0,1fr)] md:gap-8">
       <ResultNav />
       <div className="flex min-w-0 flex-col gap-4">
-        <ResultHeader result={result} inputHref={inputHref} onRestart={onRestart} />
+        <ResultHeader result={result} inputHref={inputHref} onRestart={onRestart} onBack={onBack} />
         <SummaryCard result={result} />
         <EntertainmentNotice />
         <SaveStatusNotice save={save} saveRetryHref={saveRetryHref} />

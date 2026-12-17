@@ -8,7 +8,7 @@ function formatMinutes(minutes: number): string {
   return `${minutes > 0 ? "+" : "−"}${Math.abs(minutes)}분`;
 }
 
-export function CorrectionSection({ correction }: { correction: TimeCorrection }) {
+export function CorrectionBody({ correction }: { correction: TimeCorrection }) {
   const rows: { term: string; value: React.ReactNode }[] = [
     { term: "입력한 시각", value: correction.inputDateTime ?? "시간 모름" },
     { term: "계산한 양력 날짜", value: correction.solarDate },
@@ -27,11 +27,7 @@ export function CorrectionSection({ correction }: { correction: TimeCorrection }
   ];
 
   return (
-    <ResultSection
-      id="correction"
-      title="출생 시각 보정"
-      description="당시 표준시와 서머타임, 출생지 경도를 반영해 실제 태양 기준 시각으로 바꿔 계산했어요."
-    >
+    <div className="flex flex-col gap-6">
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
         {rows.map((row) => (
           <div key={row.term} className="contents">
@@ -49,6 +45,18 @@ export function CorrectionSection({ correction }: { correction: TimeCorrection }
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+export function CorrectionSection({ correction }: { correction: TimeCorrection }) {
+  return (
+    <ResultSection
+      id="correction"
+      title="출생 시각 보정"
+      description="당시 표준시와 서머타임, 출생지 경도를 반영해 실제 태양 기준 시각으로 바꿔 계산했어요."
+    >
+      <CorrectionBody correction={correction} />
     </ResultSection>
   );
 }

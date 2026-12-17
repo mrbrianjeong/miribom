@@ -1,6 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 
+import { ReadingText } from "../reading-text";
 import type { FortuneResult } from "../types";
 
 /** First card on the result: who, which year, and the one-line takeaway. */
@@ -17,7 +18,7 @@ export function SummaryCard({ result }: { result: FortuneResult }) {
           <span className="mt-1 text-[0.625rem]">{annual.year}</span>
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-2">
-          <p className="text-sm/relaxed">{annual.summary}</p>
+          <ReadingText text={annual.summary} className="text-primary-foreground" />
           <div className="flex flex-wrap gap-1.5">
             <Badge variant="outline" className="border-primary-foreground/40 bg-transparent text-primary-foreground">
               {zodiac.animal}띠

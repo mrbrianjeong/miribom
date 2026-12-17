@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 import { FortuneInputForm, type FortuneSubmitResult } from "./fortune-input-form";
-import { FortuneResultView } from "./fortune-result-view";
+import { FortuneVillage } from "../village/fortune-village";
 import type { FortuneInput, FortuneResultState } from "./types";
 import type { FortuneInputDraft } from "./validate-input";
 
@@ -29,8 +29,10 @@ export function FortuneFlow({ today, onSubmit, defaultValues, history }: Fortune
 
   if (result) {
     return (
-      <FortuneResultView
-        state={result}
+      <FortuneVillage
+        access="ready"
+        result={result.result}
+        save={result.save}
         onRestart={() => {
           setResult(null);
           window.scrollTo({ top: 0 });
