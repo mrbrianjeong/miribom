@@ -28,3 +28,10 @@
 ## Evidence worth preserving
 
 - 리서치 근거: `reports/사주풀이 엔진 지식 체계.md`의 "규칙은 자유롭게 쓰되 문장은 직접 쓰고" 장
+
+## 2026-12-17 결정 갱신: 일반 풀이는 항상 보인다
+
+- 제품 결정(소유자): 무료 일반 풀이는 반드시 화면에 나와야 한다. 사람 승인 문장이 아직 0개이므로, 기본 설정에서 AI 1차 검수(`ai_reviewed`) 문장을 사용자에게 보여 준다.
+- 위 "승인되지 않은 문장은 노출하지 않습니다" 원칙은 `SAJU_REQUIRE_APPROVED=true`로 되살린다. 사람 검수가 끝나 승인 문장이 채워지면 이 변수를 켜는 것으로 되돌린다.
+- 금지 표현 점검과 가능성 표현 규칙은 그대로 적용된다(`lib/saju/content/content.test.ts`).
+- 이 변경은 `lib/fortune/calculate.ts`의 기본값만 바꾸며, 엔진(`lib/saju`)의 기본값(`approved_only`)은 그대로다.
