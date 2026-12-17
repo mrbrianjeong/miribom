@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 
-import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 
 import { EntertainmentNotice, FortuneResultView } from "../fortune/fortune-result-view";
@@ -11,7 +10,7 @@ import { BuildingRoom, type VillageAccess } from "./building-room";
 import { VillageHud } from "./village-hud";
 import { type BuildingStatus } from "./village-scene";
 import { VillageMap } from "./village-map";
-import { ALL_CARDS, BUILDING_BY_ID, BUILDINGS, type BuildingId } from "./village-data";
+import { ALL_CARDS, BUILDING_BY_ID, BUILDING_TAROT, BUILDINGS, type BuildingId, CARD_TAROT } from "./village-data";
 import { signatureOf, useCollection } from "./village-progress";
 
 type FortuneVillageProps = {
@@ -81,6 +80,13 @@ export function FortuneVillage({
     [collected, ready],
   );
 
+  const tarot = useMemo(() => {
+    const open = new Set<number>();
+    for (const c of collected) open.add(CARD_TAROT[c]);
+    for (const id of completed) for (const n of BUILDING_TAROT[id]) open.add(n);
+    return open;
+  }, [collected, completed]);
+
   if (view === "list" && result) {
     return (
       <FortuneResultView
@@ -103,20 +109,15 @@ export function FortuneVillage({
 
   return (
     <main className="flex flex-1 justify-center px-4 py-6 md:py-10">
-      <div className="flex w-full max-w-3xl flex-col gap-4">
-        <header className="flex flex-col gap-2">
-          <Badge variant="secondary" className="w-fit">
-            2027 정미년 · 무료 · 재미로 보는 운세
-          </Badge>
-          <h1 className="font-heading text-2xl font-semibold tracking-tight text-balance md:text-3xl">
-            {ready ? `${name}님의 미리봄 마을` : "미리봄 마을"}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            {ready
-              ? "건물을 눌러 안내 친구를 만나고, 올해의 운세 카드를 모아 보세요."
-              : "건물을 누르면 안내 친구가 맞아 줘요. 생년월일로 올해의 운세 카드를 모아 보세요."}
-          </p>
-        </header>
+      <div className="flex w-full max-w-3xl flex-col gap-4 md:max-w-5xl">
+        <VillageMap
+          title={ready ? `${name}님의 미리봄 마을` : "미리봄 마을"}
+          badge="2027 정미년 · 재미로 보는 운세"
+          status={status}
+          somiLine={somiLineFor(access, collectedCount, total, name)}
+          hint={hint}
+          onSelect={setSelected}
+        />
 
         <VillageHud
           collected={collectedCount}
@@ -124,13 +125,7 @@ export function FortuneVillage({
           completed={completed}
           dayElement={ready ? dayElement : null}
           disabled={!ready}
-        />
-
-        <VillageMap
-          status={status}
-          somiLine={somiLineFor(access, collectedCount, total, name)}
-          hint={hint}
-          onSelect={setSelected}
+          tarot={tarot}
         />
 
         {children}

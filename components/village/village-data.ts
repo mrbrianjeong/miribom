@@ -1,6 +1,7 @@
 // Static layout and copy of the village. No fortune values live here: cards read
-// them from the engine result. Guide names are working titles (가칭); they are
-// original and must not reuse real people or existing game characters.
+// them from the engine result. Guides live in guides.ts.
+
+import { GUIDE_BY_ID, type GuideInfo } from "./guides";
 
 export type BuildingId = "library" | "shop" | "cafe" | "observatory" | "atelier" | "home";
 
@@ -16,12 +17,7 @@ export type CardId =
   | "annual"
   | "zodiac";
 
-export type Guide = {
-  name: string;
-  /** Image path under /game. */
-  src: string;
-  alt: string;
-};
+export type Guide = GuideInfo;
 
 export type Building = {
   id: BuildingId;
@@ -39,14 +35,14 @@ export type Building = {
   lines: { intro: string; done: string };
 };
 
-export const SOMI: Guide = { name: "솜이", src: "/game/sprites/sheep.webp", alt: "마을 안내 마스코트 솜이" };
+export const SOMI: Guide = GUIDE_BY_ID.somi;
 
 export const BUILDINGS: Building[] = [
   {
     id: "library",
     name: "운명의 도서관",
     topic: "사주 원국 · 오행",
-    guide: { name: "원이", src: "/game/guides/woni.webp", alt: "도서관 안내자 원이" },
+    guide: GUIDE_BY_ID.woni,
     cards: ["natal", "luck"],
     phone: { x: 50, y: 13 },
     pc: { x: 50, y: 17 },
@@ -60,7 +56,7 @@ export const BUILDINGS: Building[] = [
     id: "shop",
     name: "행운의 상점",
     topic: "재물 · 커리어",
-    guide: { name: "미나미", src: "/game/guides/minami.webp", alt: "상점 안내자 미나미" },
+    guide: GUIDE_BY_ID.liv,
     cards: ["wealth", "career"],
     phone: { x: 22, y: 30 },
     pc: { x: 22, y: 36 },
@@ -74,7 +70,7 @@ export const BUILDINGS: Building[] = [
     id: "cafe",
     name: "인연의 카페",
     topic: "연애 · 관계",
-    guide: { name: "메이", src: "/game/guides/may.webp", alt: "카페 안내자 메이" },
+    guide: GUIDE_BY_ID.may,
     cards: ["love", "relations"],
     phone: { x: 78, y: 30 },
     pc: { x: 78, y: 36 },
@@ -88,7 +84,7 @@ export const BUILDINGS: Building[] = [
     id: "observatory",
     name: "별빛 전망대",
     topic: "12개월 월운",
-    guide: { name: "리브", src: "/game/guides/liv.webp", alt: "전망대 안내자 리브" },
+    guide: GUIDE_BY_ID.minami,
     cards: ["months"],
     phone: { x: 22, y: 72 },
     pc: { x: 22, y: 68 },
@@ -102,7 +98,7 @@ export const BUILDINGS: Building[] = [
     id: "atelier",
     name: "컬러 공방",
     topic: "자기계발",
-    guide: { name: "제나", src: "/game/guides/zena.webp", alt: "공방 안내자 제나" },
+    guide: GUIDE_BY_ID.zena,
     cards: ["growth"],
     phone: { x: 78, y: 72 },
     pc: { x: 78, y: 68 },
@@ -140,20 +136,60 @@ export function buildingOfCard(card: CardId): Building {
 
 export const SPRITE_BASE = "/game/sprites";
 
-/** Tarot art per card, under /game/tarot. Decorative only: it never changes a reading. */
-export const TAROT_ART: Record<CardId, { file: string; name: string }> = {
-  natal: { file: "magician", name: "The Magician" },
-  luck: { file: "wheel", name: "Wheel of Fortune" },
-  wealth: { file: "empress", name: "The Empress" },
-  career: { file: "emperor", name: "The Emperor" },
-  love: { file: "lovers", name: "The Lovers" },
-  relations: { file: "high-priestess", name: "The High Priestess" },
-  months: { file: "hermit", name: "The Hermit" },
-  growth: { file: "fool", name: "The Fool" },
-  annual: { file: "chariot", name: "The Chariot" },
-  zodiac: { file: "strength", name: "Strength" },
+/** The 22 major arcana from the illustration set: Korean and English names, by number. */
+export const MAJOR_ARCANA: readonly { ko: string; en: string }[] = [
+  { ko: "바보", en: "The Fool" },
+  { ko: "마법사", en: "The Magician" },
+  { ko: "여사제", en: "The High Priestess" },
+  { ko: "여황제", en: "The Empress" },
+  { ko: "황제", en: "The Emperor" },
+  { ko: "교황", en: "The Hierophant" },
+  { ko: "연인", en: "The Lovers" },
+  { ko: "전차", en: "The Chariot" },
+  { ko: "힘", en: "Strength" },
+  { ko: "은둔자", en: "The Hermit" },
+  { ko: "운명의 수레바퀴", en: "Wheel of Fortune" },
+  { ko: "정의", en: "Justice" },
+  { ko: "매달린 사람", en: "The Hanged Man" },
+  { ko: "죽음", en: "Death" },
+  { ko: "절제", en: "Temperance" },
+  { ko: "악마", en: "The Devil" },
+  { ko: "탑", en: "The Tower" },
+  { ko: "별", en: "The Star" },
+  { ko: "달", en: "The Moon" },
+  { ko: "태양", en: "The Sun" },
+  { ko: "심판", en: "Judgement" },
+  { ko: "세계", en: "The World" },
+];
+
+/** Tarot picture on each fortune card (a major arcana number). Decorative only: it never changes a reading. */
+export const CARD_TAROT: Record<CardId, number> = {
+  natal: 1,
+  luck: 10,
+  wealth: 3,
+  career: 4,
+  love: 6,
+  relations: 2,
+  months: 9,
+  growth: 0,
+  annual: 7,
+  zodiac: 8,
 };
+
+/** Bonus pictures that open when every card of a building is collected. */
+export const BUILDING_TAROT: Record<BuildingId, [number, number]> = {
+  library: [11, 5],
+  shop: [19, 14],
+  cafe: [17, 20],
+  observatory: [18, 21],
+  atelier: [12, 13],
+  home: [15, 16],
+};
+
 export const TAROT_BASE = "/game/tarot";
+export function tarotSrc(no: number): string {
+  return `${TAROT_BASE}/major-${String(no).padStart(2, "0")}.webp`;
+}
 
 /** Interior illustration shown at the top of a building dialog. */
 export const ROOM_ART: Partial<Record<BuildingId, { src: string; alt: string }>> = {

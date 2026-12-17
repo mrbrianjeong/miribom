@@ -7,7 +7,16 @@ import { FortuneVillage } from "./fortune-village";
 
 import { PENDING_TEXT as ENGINE_PENDING_TEXT } from "@/lib/fortune/engine-adapter";
 
-beforeEach(() => window.localStorage.clear());
+beforeEach(() => {
+  window.localStorage.clear();
+  // The walk to a building is skipped under reduced motion, so the dialog opens at once.
+  window.matchMedia = ((query: string) => ({
+    matches: true,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  })) as unknown as typeof window.matchMedia;
+});
 afterEach(cleanup);
 
 const result = buildDummyResult();
