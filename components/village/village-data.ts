@@ -18,8 +18,8 @@ export type CardId =
 
 export type Guide = {
   name: string;
-  /** File under public/game/sprites. */
-  sprite: string;
+  /** Image path under /game. */
+  src: string;
   alt: string;
 };
 
@@ -39,14 +39,14 @@ export type Building = {
   lines: { intro: string; done: string };
 };
 
-export const SOMI: Guide = { name: "솜이", sprite: "sheep.webp", alt: "마을 안내 마스코트 솜이" };
+export const SOMI: Guide = { name: "솜이", src: "/game/sprites/sheep.webp", alt: "마을 안내 마스코트 솜이" };
 
 export const BUILDINGS: Building[] = [
   {
     id: "library",
     name: "운명의 도서관",
     topic: "사주 원국 · 오행",
-    guide: { name: "올리", sprite: "owl.webp", alt: "도서관 안내자 올리" },
+    guide: { name: "원이", src: "/game/guides/woni.webp", alt: "도서관 안내자 원이" },
     cards: ["natal", "luck"],
     phone: { x: 50, y: 13 },
     pc: { x: 50, y: 17 },
@@ -60,7 +60,7 @@ export const BUILDINGS: Building[] = [
     id: "shop",
     name: "행운의 상점",
     topic: "재물 · 커리어",
-    guide: { name: "꼬리", sprite: "fox.webp", alt: "상점 안내자 꼬리" },
+    guide: { name: "리브", src: "/game/guides/liv.webp", alt: "상점 안내자 리브" },
     cards: ["wealth", "career"],
     phone: { x: 22, y: 30 },
     pc: { x: 22, y: 36 },
@@ -74,7 +74,7 @@ export const BUILDINGS: Building[] = [
     id: "cafe",
     name: "인연의 카페",
     topic: "연애 · 관계",
-    guide: { name: "토리", sprite: "rabbit.webp", alt: "카페 안내자 토리" },
+    guide: { name: "메이", src: "/game/guides/may.webp", alt: "카페 안내자 메이" },
     cards: ["love", "relations"],
     phone: { x: 78, y: 30 },
     pc: { x: 78, y: 36 },
@@ -88,7 +88,7 @@ export const BUILDINGS: Building[] = [
     id: "observatory",
     name: "별빛 전망대",
     topic: "12개월 월운",
-    guide: { name: "펭이", sprite: "penguin.webp", alt: "전망대 안내자 펭이" },
+    guide: { name: "미나미", src: "/game/guides/minami.webp", alt: "전망대 안내자 미나미" },
     cards: ["months"],
     phone: { x: 22, y: 72 },
     pc: { x: 22, y: 68 },
@@ -102,7 +102,7 @@ export const BUILDINGS: Building[] = [
     id: "atelier",
     name: "컬러 공방",
     topic: "자기계발",
-    guide: { name: "몽이", sprite: "sheep_mint.webp", alt: "공방 안내자 몽이" },
+    guide: { name: "제나", src: "/game/guides/zena.webp", alt: "공방 안내자 제나" },
     cards: ["growth"],
     phone: { x: 78, y: 72 },
     pc: { x: 78, y: 68 },
@@ -139,3 +139,18 @@ export function buildingOfCard(card: CardId): Building {
 }
 
 export const SPRITE_BASE = "/game/sprites";
+
+/** Tarot art per card, under /game/tarot. Decorative only: it never changes a reading. */
+export const TAROT_ART: Record<CardId, { file: string; name: string }> = {
+  natal: { file: "magician", name: "The Magician" },
+  luck: { file: "wheel", name: "Wheel of Fortune" },
+  wealth: { file: "empress", name: "The Empress" },
+  career: { file: "emperor", name: "The Emperor" },
+  love: { file: "lovers", name: "The Lovers" },
+  relations: { file: "high-priestess", name: "The High Priestess" },
+  months: { file: "hermit", name: "The Hermit" },
+  growth: { file: "fool", name: "The Fool" },
+  annual: { file: "chariot", name: "The Chariot" },
+  zodiac: { file: "strength", name: "Strength" },
+};
+export const TAROT_BASE = "/game/tarot";

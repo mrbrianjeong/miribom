@@ -11,7 +11,7 @@ import { HistoryList } from "../fortune/history-list";
 import type { FortuneHistoryItem, FortuneResult, SaveStatus } from "../fortune/types";
 import { FortuneCard } from "./fortune-card";
 import { buildCard } from "./village-cards";
-import { type Building, type CardId, SPRITE_BASE } from "./village-data";
+import { type Building, type CardId, TAROT_ART, TAROT_BASE } from "./village-data";
 
 export type VillageAccess = "guest" | "needs-input" | "ready";
 
@@ -62,7 +62,7 @@ export function BuildingRoom({
     <div className="flex flex-col gap-4">
       <DialogHeader className="flex-row items-center gap-3 pr-8">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={`${SPRITE_BASE}/${building.guide.sprite}`} alt={building.guide.alt} className="size-16 shrink-0" />
+        <img src={building.guide.src} alt={building.guide.alt} className="size-16 shrink-0 rounded-full bg-muted object-cover object-top" />
         <div className="flex min-w-0 flex-col gap-0.5">
           <DialogTitle className="text-base">{building.name}</DialogTitle>
           <DialogDescription>
@@ -106,6 +106,7 @@ export function BuildingRoom({
                     onCollect={() => onCollect(card)}
                     front={content.front}
                     back={content.back}
+                    art={{ src: `${TAROT_BASE}/${TAROT_ART[card].file}.webp`, alt: `${content.title} 타로 카드, ${TAROT_ART[card].name}` }}
                   />
                 </li>
               );
