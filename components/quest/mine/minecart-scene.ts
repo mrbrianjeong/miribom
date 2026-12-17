@@ -1,7 +1,6 @@
 // 광산철도 캔버스 그림. 시뮬레이션 상태만 읽고 아무것도 바꾸지 않는다(입자 상태만 fx에 둔다).
 import {
   heightAt,
-  nextHazard,
   terrainAt,
   type CartState,
   type Hazard,
@@ -171,12 +170,6 @@ export function drawScene(a: DrawArgs) {
     }
     ctx.globalAlpha = 1;
   };
-
-  // 구멍 아래 어둠
-  for (const seg of layout.segments) {
-    const pieces: Piece[] = seg.kind === "switch" ? [] : [seg];
-    void pieces;
-  }
 
   // 레일 그리기: 일반 구간은 한 줄, 분기는 두 줄
   const mainPieces: RailPiece[] = [];
@@ -569,4 +562,3 @@ function drawCart(
   ctx.fillText("왼", x - 48 * sc, y + 2);
   ctx.fillText("오", x - 48 * sc, y + sep + 6);
 }
-export { nextHazard };

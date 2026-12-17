@@ -238,7 +238,7 @@ describe("완주와 실패", () => {
   });
 
   it("실패하면 도달한 단계의 처음에서 하트를 채워 다시 시작한다", () => {
-    let s = initBoat(normal);
+    const s = initBoat(normal);
     s.section = 2;
     s.hp = 0;
     s.status = "failed";

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo } from "react";
 
 /** shell이 넘겨 주는 통합 입력(`lib/quest/types.ts`의 ActionSource)과 구조가 같다. 없어도 미션은 스스로 키와 버튼을 읽는다. */
 export type ExternalInput = {
@@ -71,6 +71,17 @@ export class Controls {
     return n;
   }
 
+  configure(easy: boolean, external: ExternalInput | null) {
+    this.easy = easy;
+    this.external = external;
+    if (!easy) this.latch = 0;
+  }
+
+  setSensor(enabled: boolean) {
+    this.sensorEnabled = enabled;
+    this.sensor = enabled ? 0 : null;
+  }
+
   releaseAll() {
     for (const k of Object.keys(this.held) as ControlName[]) this.held[k].clear();
   }
@@ -90,17 +101,18 @@ export class Controls {
 export function useControls(opts: { external?: ExternalInput | null; easy: boolean; enabled?: boolean }) {
   const ctl = useMemo(() => new Controls(), []);
   const enabled = opts.enabled ?? true;
-  ctl.easy = opts.easy;
-  ctl.external = opts.external ?? null;
-  const wasEnabled = useRef(enabled);
+  const easy = opts.easy;
+  const external = opts.external ?? null;
+
+  useEffect(() => {
+    ctl.configure(easy, external);
+  }, [ctl, easy, external]);
 
   useEffect(() => {
     if (!enabled) {
       ctl.releaseAll();
-      wasEnabled.current = false;
       return;
     }
-    wasEnabled.current = true;
     const keyDown = (e: KeyboardEvent) => {
       const name = KEYMAP[e.code];
       if (!name) return;

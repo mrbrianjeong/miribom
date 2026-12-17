@@ -1,7 +1,7 @@
 "use client";
 
 import { Smartphone } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   MC,
   initState,
@@ -17,7 +17,7 @@ import {
 } from "@/lib/quest/minecart";
 import { Synth, vibrate } from "@/lib/quest/minecart-audio";
 import { MAX_FAILURES_BEFORE_SKIP, type MissionProps } from "@/lib/quest/types";
-import { AHEAD_UNITS, drawScene, newFx } from "./minecart-scene";
+import { drawScene, newFx } from "./minecart-scene";
 import { Hearts, Overlay, PadButton, SoundToggle, useCanvasSize } from "./mission-chrome";
 import { useControls, type ExternalInput } from "./use-controls";
 
@@ -47,15 +47,20 @@ const INTRO: Record<"MC1" | "MC2", string[]> = {
   ],
 };
 
+const noopSubscribe = () => () => {};
+const sensorSnapshot = () =>
+  typeof window !== "undefined" && "DeviceOrientationEvent" in window && !!window.matchMedia?.("(pointer: coarse)").matches;
+
 export function MinecartMission(props: MissionProps & ExtraMissionProps & { track: "MC1" | "MC2" }) {
   const { track, difficulty, failures, reducedMotion, onSuccess, onFail, onExit, input, holdInsteadOfMash } = props;
   const [phase, setPhase] = useState<Phase>("intro");
   const [localFails, setLocalFails] = useState(0);
   const [muted, setMuted] = useState(false);
   const [sensorOn, setSensorOn] = useState(false);
-  const [sensorSupported, setSensorSupported] = useState(false);
   const [hud, setHud] = useState<Hud>({ hearts: 3, max: 3, progress: 0, gems: 0, banner: "", checkpoint: 0 });
   const [hint, setHint] = useState("");
+
+  const sensorSupported = useSyncExternalStore(noopSubscribe, sensorSnapshot, () => false);
 
   const layout = useMemo(() => layoutTrack(TRACKS[track]), [track]);
   const totalFails = failures + localFails;
@@ -77,7 +82,6 @@ export function MinecartMission(props: MissionProps & ExtraMissionProps & { trac
   }, [cfg]);
   useEffect(() => {
     synth.current = new Synth();
-    setSensorSupported(typeof window !== "undefined" && "DeviceOrientationEvent" in window && window.matchMedia?.("(pointer: coarse)").matches);
   }, []);
   useEffect(() => {
     synth.current?.setMuted(muted);
@@ -99,8 +103,7 @@ export function MinecartMission(props: MissionProps & ExtraMissionProps & { trac
 
   const toggleSensor = useCallback(async () => {
     if (sensorOn) {
-      ctl.sensorEnabled = false;
-      ctl.sensor = null;
+      ctl.setSensor(false);
       setSensorOn(false);
       return;
     }
@@ -110,8 +113,7 @@ export function MinecartMission(props: MissionProps & ExtraMissionProps & { trac
         const res = await DOE.requestPermission();
         if (res !== "granted") return; // 거부되면 버튼 조작으로 그대로 진행
       }
-      ctl.sensorEnabled = true;
-      ctl.sensor = 0;
+      ctl.setSensor(true);
       setSensorOn(true);
     } catch {
       /* 센서가 없으면 버튼으로 진행 */
@@ -387,4 +389,3 @@ export function MinecartMission(props: MissionProps & ExtraMissionProps & { trac
   );
 }
 
-export { AHEAD_UNITS };

@@ -24,10 +24,6 @@ export type BoatFx = {
 };
 export const newBoatFx = (): BoatFx => ({ foam: [], oarL: 0, oarR: 0, flash: 0, shake: 0, petalPop: 0 });
 
-const smooth = (t: number) => {
-  const c = Math.min(1, Math.max(0, t));
-  return c * c * (3 - 2 * c);
-};
 const hash = (n: number) => {
   const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
   return s - Math.floor(s);
