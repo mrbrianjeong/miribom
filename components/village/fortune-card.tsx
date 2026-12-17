@@ -31,7 +31,7 @@ export function FortuneCard({ title, icon, collected, onCollect, front, back, ar
 
   if (!collected) {
     return (
-      <Card size="sm" className="border border-dashed bg-muted/40 ring-0">
+      <Card size="sm" className="border border-dashed border-village-gold bg-white/60 ring-0">
         <CardContent className="flex items-center gap-3">
           {art ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -55,14 +55,14 @@ export function FortuneCard({ title, icon, collected, onCollect, front, back, ar
   }
 
   return (
-    <Card size="sm">
+    <Card size="sm" className="bg-white ring-2 ring-village-gold/70">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-sm">
           <span aria-hidden className="text-primary">
             {icon}
           </span>
           <span>{title}</span>
-          <Badge variant="secondary" className="ml-auto">
+          <Badge className="ml-auto bg-village-gold/30 text-foreground">
             {flipped ? "뒷면" : "앞면"}
           </Badge>
         </CardTitle>
