@@ -45,6 +45,14 @@ Source: `components/ui`. Update this section when it changes.
 - `Table`
 - `Toggle`, `ToggleGroup`
 
+## Layout rule: no page scroll
+
+모든 화면은 `100dvh` 안에 들어가고 문서(`html`, `body`)는 스크롤하지 않는다(`app/layout.tsx`의 `h-dvh overflow-hidden`). 내용이 많으면 `components/pager.tsx`의 한 장씩 넘김(이전·다음, 스와이프, 방향키)이나 탭으로 나눈다. 안쪽 패널의 `overflow-y-auto`는 아주 낮은 화면을 위한 안전장치일 뿐, 설계의 기본이 아니다. 모바일 하단 탭바는 흐름 안에 둔다(`fixed` 아님).
+
+## Mini games
+
+카드는 미니게임에 성공해야 받는다(`lib/game/*` 순수 로직, `components/game/*` 화면, 카드별 게임은 `village-data.ts`의 `GAME_OF_CARD`). 게임은 마우스, 터치, 키보드(Space/Enter)로 모두 되어야 하고, 실패는 무한 재도전이며 `SKIP_AFTER_FAILS`번 실패하면 "그냥 받기"가 열린다. 일반 풀이(결과 목록)는 게임과 무관하게 항상 보인다.
+
 ## Rejected patterns
 
 - Rebuilding Button, Field, Card, Dialog and other stock UI as custom markup → [ui-composition](docs/decisions/ui-composition.md)

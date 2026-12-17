@@ -84,12 +84,12 @@ export function ViewShell({ header, children }: ViewShellProps) {
       if (target !== `${pathname}${search ? `?${search}` : ""}`) window.location.assign(target);
     };
     return (
-      <div className="flex min-h-dvh flex-col items-center bg-muted/60">
+      <div className="flex h-dvh flex-col items-center overflow-hidden bg-muted/60">
         <div className="flex h-12 w-full max-w-5xl items-center justify-between px-6">
           <Wordmark className="text-2xl" />
           <SwitchButtons mode={mode} onPc={backToPc} onMobile={() => {}} />
         </div>
-        <div className="flex flex-1 items-start pb-6">
+        <div className="flex min-h-0 flex-1 items-start pb-6">
           <div className="rounded-[2.75rem] border-[10px] border-neutral-900 bg-neutral-900 shadow-2xl">
             <iframe
               ref={frame}

@@ -30,7 +30,7 @@ export default async function SettingsPage() {
   }
 
   return (
-    <main className="flex flex-1 items-start justify-center p-6 md:p-10">
+    <main className="flex min-h-0 flex-1 items-start justify-center overflow-y-auto p-4 md:p-10">
       <Card className="w-full max-w-sm">
         <CardHeader>
           <CardTitle className="text-lg font-medium tracking-normal">Settings</CardTitle>

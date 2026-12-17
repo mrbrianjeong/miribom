@@ -29,7 +29,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* eslint-disable-next-line @next/next/no-page-custom-font */}
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&text=%EB%AF%B8%EB%A6%ACBOM&display=swap" />
       </head>
-      <body className="min-h-full flex flex-col pb-14 md:pb-0">
+      <body className="flex h-dvh flex-col overflow-hidden">
         <Suspense>
           <ViewShell header={<SiteHeader />}>{children}</ViewShell>
         </Suspense>

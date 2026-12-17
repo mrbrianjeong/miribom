@@ -94,7 +94,22 @@ export function StateBubble({
 }
 
 /** Top of every reading: the voice is a fictional character, not a real person. */
-export function ReadingNotice({ source }: { source: "ai" | "prepared" | "instant" }) {
+export function ReadingNotice({ source, compact = false }: { source: "ai" | "prepared" | "instant"; compact?: boolean }) {
+  if (compact) {
+    const title =
+      source === "ai" ? "AI가 만든 가상 낭독이에요" : source === "instant" ? "바로 보는 캐릭터 풀이예요" : "준비된 풀이로 보여 드려요";
+    const note = source === "prepared" ? "횟수는 쓰지 않았어요. 실제 인물의 말이 아니에요." : "캐릭터의 가상 말투예요. 실제 인물의 말이 아니에요.";
+    const Icon = source === "ai" ? BotIcon : BookOpenIcon;
+    return (
+      <div className="flex shrink-0 items-center gap-2 rounded-xl bg-white/70 px-3 py-1.5 ring-1 ring-village-gold/60">
+        <Icon aria-hidden className="size-4 shrink-0 text-village-plum" />
+        <p className="min-w-0 text-xs/snug">
+          <span className="font-semibold text-village-plum">{title}</span>
+          <span className="text-foreground/70"> · {note}</span>
+        </p>
+      </div>
+    );
+  }
   if (source === "ai") {
     return (
       <div className="flex items-start gap-3 rounded-xl bg-village-panel px-4 py-3 ring-2 ring-village-gold/70">
@@ -121,22 +136,18 @@ export function ReadingNotice({ source }: { source: "ai" | "prepared" | "instant
   );
 }
 
-/** The reading as plain text, one block per section, so it can be read right under the free reading. */
-export function ReadingSections({ sections, character }: { sections: ReadingSection[]; character: CharacterView }) {
+/** One section of the reading. */
+export function ReadingSectionView({ section }: { section: ReadingSection }) {
   return (
-    <div className="flex flex-col gap-4" aria-label={`${character.name}의 프리미엄 풀이 전체`}>
-      {sections.map((section) => (
-        <section key={section.id} className="flex flex-col gap-2">
-          <h3 className="w-fit rounded-full bg-village-panel px-3 py-1 font-heading text-sm font-semibold text-village-plum">{SECTION_LABEL[section.id]}</h3>
-          <div className="flex flex-col gap-2 rounded-2xl bg-white px-4 py-3 text-neutral-800 ring-1 ring-village-gold/60">
-            {section.lines.map((text, i) => (
-              <p key={i} className="break-keep text-base/relaxed">
-                {text}
-              </p>
-            ))}
-          </div>
-        </section>
-      ))}
-    </div>
+    <section className="flex flex-col gap-2 p-0.5">
+      <h3 className="w-fit rounded-full bg-white/80 px-3 py-1 font-heading text-sm font-semibold text-village-plum">{SECTION_LABEL[section.id]}</h3>
+      <div className="flex flex-col gap-2 rounded-2xl bg-white px-4 py-3 text-neutral-800 ring-1 ring-village-gold/60">
+        {section.lines.map((text, i) => (
+          <p key={i} className="break-keep text-base/relaxed">
+            {text}
+          </p>
+        ))}
+      </div>
+    </section>
   );
 }

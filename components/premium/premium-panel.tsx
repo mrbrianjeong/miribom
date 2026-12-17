@@ -1,20 +1,23 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ArrowRightIcon, BotIcon, ShieldCheckIcon, SparklesIcon, TicketIcon } from "lucide-react";
+import { BotIcon, InfoIcon, ShieldCheckIcon, SparklesIcon, TicketIcon } from "lucide-react";
 
 import { requestPremiumReading, type PremiumSource } from "@/app/fortune/premium-actions";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { SECTION_LABEL } from "@/lib/premium/facts";
 import { cn } from "@/lib/utils";
 import { DEFAULT_CHARACTER_ID, listCharacters } from "@/lib/premium/characters";
 import { FREE_CREDITS, type PremiumCredits } from "@/lib/premium/credits";
 import { buildReadingFacts } from "@/lib/premium/facts";
+import { Pager } from "../pager";
 import { buildPreparedReading } from "@/lib/premium/prepared";
 import type { PremiumReadingResponse } from "@/lib/premium/service";
 
 import type { FortuneResult } from "../fortune/types";
 import { CharacterAvatar } from "./character-avatar";
-import { LoadingState, ReadingNotice, ReadingSections, StateBubble, type ReadingPhase } from "./premium-reading";
+import { LoadingState, ReadingNotice, ReadingSectionView, StateBubble, type ReadingPhase } from "./premium-reading";
 
 export type PremiumConfig = {
   /** Where the server takes the result from. */
@@ -30,8 +33,6 @@ type Props = {
   onRemainingChange: (remaining: number) => void;
   /** The free result. With it the premium reading shows at once, without waiting for the AI. */
   result?: FortuneResult;
-  /** Short card for the village home: no text, just a way into the full result screen. */
-  onOpen?: () => void;
   /** Test seam: defaults to the server action. */
   request?: (source: PremiumSource, characterId: string) => Promise<PremiumReadingResponse>;
 };
@@ -58,7 +59,7 @@ function PremiumGuide({ granted }: { granted: number }) {
     },
   ];
   return (
-    <div className="flex flex-col gap-3 rounded-xl bg-white/70 p-3 ring-1 ring-village-gold/60 md:grid md:grid-cols-3 md:gap-4 md:p-4">
+    <div className="flex flex-col gap-3 rounded-xl bg-white/70 p-3 ring-1 ring-village-gold/60">
       {items.map(({ icon: Icon, title, body }) => (
         <section key={title} className="flex flex-col gap-1">
           <h3 className="flex items-center gap-1.5 text-sm font-semibold">
@@ -72,17 +73,17 @@ function PremiumGuide({ granted }: { granted: number }) {
   );
 }
 
-export function PremiumPanel({ source, credits, onRemainingChange, result, onOpen, request = requestPremiumReading }: Props) {
+export function PremiumPanel({ source, credits, onRemainingChange, result, request = requestPremiumReading }: Props) {
   const [characterId, setCharacterId] = useState(DEFAULT_CHARACTER_ID);
   const [phase, setPhase] = useState<ReadingPhase | null>(null);
   const [busy, setBusy] = useState(false);
+  const [page, setPage] = useState(0);
 
   const character = characters.find((c) => c.id === characterId) ?? characters[0];
   const facts = useMemo(() => (result ? buildReadingFacts(result) : null), [result]);
   // Ready at once: the engine's own sentences in the character's framing. No network, no credit.
   const instant = useMemo(() => (facts ? buildPreparedReading(facts, character.id) : null), [facts, character.id]);
   const exhausted = credits !== null && credits.remaining <= 0;
-  const compact = Boolean(onOpen) && !result;
 
   async function listen() {
     if (busy || exhausted) return;
@@ -104,126 +105,120 @@ export function PremiumPanel({ source, credits, onRemainingChange, result, onOpe
     }
   }
 
+  const sections = phase?.kind === "done" ? phase.response.sections : instant;
+  const noticeSource = phase?.kind === "done" ? phase.response.source : "instant";
+
   return (
-    <section
-      id="premium"
-      aria-labelledby="premium-title"
-      className="flex scroll-mt-16 flex-col gap-4 rounded-2xl bg-village-panel p-4 ring-2 ring-village-gold/70 md:p-5"
-    >
-      <div className="flex items-start gap-3">
-        <CharacterAvatar character={character} face={1} className="size-16 shrink-0 ring-2 ring-village-gold md:size-20" />
-        <div className="relative mt-3 min-w-0 flex-1">
-          <span className="absolute -top-3.5 left-3 z-10 rounded-full bg-village-plum px-3 py-0.5 text-sm font-semibold text-white shadow-sm dark:text-neutral-900">
-            ✿ {character.name}
-          </span>
-          <div className="rounded-2xl rounded-tl-sm bg-white px-4 pt-5 pb-3 text-neutral-800 ring-2 ring-village-gold/70">
-            <p className="break-keep text-base/relaxed">{character.examples[0]}</p>
-          </div>
+    <section id="premium" aria-labelledby="premium-title" className="flex h-full min-h-0 flex-col gap-2 rounded-2xl bg-village-panel p-3 ring-2 ring-village-gold/70">
+      <div className="flex shrink-0 items-center gap-2">
+        <CharacterAvatar character={character} face={1} className="size-12 shrink-0 ring-2 ring-village-gold" />
+        <div className="min-w-0 flex-1">
+          <h2 id="premium-title" className="flex items-center gap-1.5 font-heading text-base font-semibold">
+            <SparklesIcon aria-hidden className="size-4 text-village-plum" />
+            프리미엄 풀이
+          </h2>
+          <p className="truncate text-xs text-foreground/70">{character.tagline}</p>
         </div>
+        <Dialog>
+          <DialogTrigger render={<Button variant="outline" size="sm" className="h-9" />}>
+            <InfoIcon data-icon="inline-start" />
+            안내
+          </DialogTrigger>
+          <DialogContent className="max-h-[88dvh] overflow-y-auto bg-linear-to-b from-village-panel to-village-panel-soft ring-2 ring-village-gold/70 sm:max-w-lg">
+            <DialogHeader>
+              <DialogTitle>프리미엄 풀이 안내</DialogTitle>
+              <DialogDescription>재미로 보는 운세예요.</DialogDescription>
+            </DialogHeader>
+            <PremiumGuide granted={credits?.granted ?? FREE_CREDITS} />
+          </DialogContent>
+        </Dialog>
       </div>
 
-      <div className="flex flex-col gap-1">
-        <h2 id="premium-title" className="flex items-center gap-2 font-heading text-lg font-semibold">
-          <SparklesIcon aria-hidden className="size-5 text-village-plum" />
-          프리미엄 풀이
-        </h2>
-        <p className="break-keep text-sm/relaxed text-foreground/80">
-          무료 풀이의 결과를 안내 친구의 말투로 바로 보여 줘요. 재미로 보는 운세예요.
+      <fieldset className="shrink-0">
+        <legend className="sr-only">풀이해 줄 친구</legend>
+        <div className="grid grid-cols-6 gap-1.5">
+          {characters.map((c) => {
+            const selected = c.id === characterId;
+            return (
+              <label
+                key={c.id}
+                className={cn(
+                  "flex cursor-pointer flex-col items-center gap-0.5 rounded-xl border-2 p-1 text-center transition-colors",
+                  "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring",
+                  selected ? "border-village-plum bg-white" : "border-transparent hover:bg-white/60",
+                )}
+              >
+                <input
+                  type="radio"
+                  name="premium-character"
+                  value={c.id}
+                  checked={selected}
+                  onChange={() => {
+                    setCharacterId(c.id);
+                    setPhase(null);
+                    setPage(0);
+                  }}
+                  className="sr-only"
+                />
+                <CharacterAvatar character={c} face={selected ? 1 : 0} className="size-10" />
+                <span className={cn("text-xs leading-tight", selected ? "font-semibold" : "font-medium")}>{c.name}</span>
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
+
+      {result && (
+        <div id="premium-reading" className="flex min-h-0 flex-1 flex-col gap-2">
+          <ReadingNotice source={noticeSource} compact />
+          {phase?.kind === "loading" && <LoadingState character={character} />}
+          {phase?.kind === "failed" && (
+            <StateBubble character={character} status={phase.response.status} onRetry={listen} onClose={() => setPhase(null)} />
+          )}
+          {sections ? (
+            <Pager
+              label={`${character.name}의 프리미엄 풀이`}
+              index={Math.min(page, sections.length - 1)}
+              onIndexChange={setPage}
+              pages={sections.map((section) => ({
+                key: section.id,
+                label: SECTION_LABEL[section.id],
+                content: <ReadingSectionView section={section} />,
+              }))}
+            />
+          ) : (
+            <p className="rounded-xl bg-white/70 p-3 text-sm text-foreground/80 ring-1 ring-village-gold/60">준비된 풀이 문장이 없어요</p>
+          )}
+          {phase?.kind === "done" && (
+            <p className="w-fit shrink-0 rounded-full bg-white/70 px-3 py-0.5 text-xs font-medium">
+              남은 횟수 {phase.response.remaining}회{phase.response.source === "prepared" ? " (그대로예요)" : ""}
+            </p>
+          )}
+        </div>
+      )}
+
+      <div className="flex shrink-0 flex-col gap-1.5 md:flex-row-reverse md:items-center md:justify-between md:gap-4">
+        <Button
+          className="h-11 w-full text-base font-semibold md:w-auto md:px-8"
+          onClick={listen}
+          disabled={exhausted || busy || (result !== undefined && facts === null)}
+          aria-describedby="premium-credits"
+        >
+          <SparklesIcon data-icon="inline-start" />
+          AI로 다시 풀어 보기
+        </Button>
+        <p id="premium-credits" aria-live="polite" className="text-center text-xs md:text-left">
+          {credits === null ? (
+            "남은 횟수를 확인하지 못했어요"
+          ) : exhausted ? (
+            <span className="text-foreground/80">프리미엄 횟수를 모두 썼어요. 바로 보는 풀이와 무료 풀이는 계속 볼 수 있어요.</span>
+          ) : (
+            <>
+              <span className="font-semibold">{credits.granted}회 중 {credits.remaining}회</span> 남음 · AI 풀이는 1회를 써요
+            </>
+          )}
         </p>
       </div>
-
-      {compact ? (
-        <Button className="h-12 w-full text-base font-semibold md:w-auto md:self-end md:px-10" onClick={onOpen}>
-          프리미엄 풀이 보기
-          <ArrowRightIcon data-icon="inline-end" />
-        </Button>
-      ) : (
-        <>
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-2 text-sm font-medium">풀이해 줄 친구</legend>
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 sm:gap-3">
-              {characters.map((c) => {
-                const selected = c.id === characterId;
-                return (
-                  <label
-                    key={c.id}
-                    className={cn(
-                      "flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border-2 p-2 text-center transition-colors",
-                      "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring",
-                      selected ? "border-village-plum bg-white" : "border-transparent hover:bg-white/60",
-                    )}
-                  >
-                    <input
-                      type="radio"
-                      name="premium-character"
-                      value={c.id}
-                      checked={selected}
-                      onChange={() => {
-                        setCharacterId(c.id);
-                        setPhase(null);
-                      }}
-                      className="sr-only"
-                    />
-                    <CharacterAvatar character={c} face={selected ? 1 : 0} className="size-14" />
-                    <span className={cn("text-sm leading-tight", selected ? "font-semibold" : "font-medium")}>{c.name}</span>
-                  </label>
-                );
-              })}
-            </div>
-            <p className="text-sm text-foreground/70">{character.tagline}</p>
-          </fieldset>
-
-          {result && (
-            <div id="premium-reading" className="flex scroll-mt-16 flex-col gap-4">
-              {phase?.kind === "done" ? (
-                <>
-                  <ReadingNotice source={phase.response.source} />
-                  <ReadingSections sections={phase.response.sections} character={character} />
-                  <p className="w-fit rounded-full bg-white/70 px-3 py-1 text-sm font-medium">
-                    남은 횟수 {phase.response.remaining}회{phase.response.source === "prepared" ? " (그대로예요)" : ""}
-                  </p>
-                </>
-              ) : instant ? (
-                <>
-                  <ReadingNotice source="instant" />
-                  <ReadingSections sections={instant} character={character} />
-                </>
-              ) : (
-                <p className="rounded-xl bg-white/70 p-3 text-sm text-foreground/80 ring-1 ring-village-gold/60">준비된 풀이 문장이 없어요</p>
-              )}
-              {phase?.kind === "loading" && <LoadingState character={character} />}
-              {phase?.kind === "failed" && (
-                <StateBubble character={character} status={phase.response.status} onRetry={listen} onClose={() => setPhase(null)} />
-              )}
-            </div>
-          )}
-
-          <PremiumGuide granted={credits?.granted ?? FREE_CREDITS} />
-
-          <div className="flex flex-col gap-2 md:flex-row-reverse md:items-center md:justify-between md:gap-6">
-            <Button
-              className="h-12 w-full text-base font-semibold md:w-auto md:px-10"
-              onClick={listen}
-              disabled={exhausted || busy || (result !== undefined && facts === null)}
-              aria-describedby="premium-credits"
-            >
-              <SparklesIcon data-icon="inline-start" />
-              AI로 다시 풀어 보기
-            </Button>
-            <p id="premium-credits" aria-live="polite" className="text-center text-sm md:text-left">
-              {credits === null ? (
-                "남은 횟수를 확인하지 못했어요"
-              ) : exhausted ? (
-                <span className="text-foreground/80">프리미엄 횟수를 모두 썼어요. 바로 보는 풀이와 무료 풀이는 계속 볼 수 있어요.</span>
-              ) : (
-                <>
-                  <span className="font-semibold">{credits.granted}회 중 {credits.remaining}회</span> 남음 · AI 풀이는 1회를 써요
-                </>
-              )}
-            </p>
-          </div>
-        </>
-      )}
     </section>
   );
 }

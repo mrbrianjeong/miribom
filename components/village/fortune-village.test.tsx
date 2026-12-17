@@ -7,6 +7,22 @@ import { FortuneVillage } from "./fortune-village";
 
 vi.mock("@/app/fortune/premium-actions", () => ({ requestPremiumReading: vi.fn() }));
 
+// The mini games are tested on their own (lib/game). Here each one is a stub with a win and a lose button.
+function stubGame({ onFinish }: { onFinish: (won: boolean) => void }) {
+  return (
+    <div>
+      <button onClick={() => onFinish(true)}>게임 성공</button>
+      <button onClick={() => onFinish(false)}>게임 실패</button>
+    </div>
+  );
+}
+vi.mock("../game/rps-game", () => ({ RpsGame: stubGame }));
+vi.mock("../game/dice-game", () => ({ DiceGame: stubGame }));
+vi.mock("../game/ladder-game", () => ({ LadderGame: stubGame }));
+vi.mock("../game/run-game", () => ({ RunGame: stubGame }));
+vi.mock("../game/rope-game", () => ({ RopeGame: stubGame }));
+vi.mock("../game/redlight-game", () => ({ RedLightGame: stubGame }));
+
 import { PENDING_TEXT as ENGINE_PENDING_TEXT } from "@/lib/fortune/engine-adapter";
 
 beforeEach(() => {
@@ -23,9 +39,22 @@ afterEach(cleanup);
 
 const result = buildDummyResult();
 
+/** Closes every open dialog (a card's game closes back into its building). */
 async function closeDialog() {
-  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Close" }));
-  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  while (screen.queryByRole("dialog")) {
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.getAllByRole("dialog").length).toBeLessThanOrEqual(1), { timeout: 100 }).catch(() => {});
+    await new Promise((r) => setTimeout(r, 30));
+  }
+}
+
+/** Opens the building, picks the card, starts its game and wins. Leaves the game dialog open. */
+async function winCard(buildingName: RegExp, cardName: RegExp) {
+  fireEvent.click(building(buildingName));
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: cardName }));
+  const game = await screen.findByRole("dialog");
+  fireEvent.click(within(game).getByRole("button", { name: /게임 시작/ }));
+  fireEvent.click(within(game).getByRole("button", { name: "게임 성공" }));
 }
 
 function building(name: RegExp) {
@@ -43,24 +72,42 @@ describe("FortuneVillage", () => {
     fireEvent.click(building(/운명의 도서관/));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByRole("link", { name: /로그인하고 시작하기/ })).toHaveAttribute("href", "/fortune");
-    expect(within(dialog).queryByRole("button", { name: "카드 받기" })).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole("button", { name: /도전/ })).not.toBeInTheDocument();
   });
 
-  test("카드를 받으면 진행률이 오르고, 뒤집으면 근거 칩이 보인다", async () => {
+  test("카드는 게임에 성공해야 받고, 받으면 진행률이 오르고 풀이와 근거를 페이지로 볼 수 있다", async () => {
     render(<FortuneVillage access="ready" result={result} />);
 
     expect(screen.getByText("0/10")).toBeInTheDocument();
+    await winCard(/운명의 도서관/, /사주 원국 카드/);
+
+    const game = screen.getByRole("dialog");
+    expect(within(game).getByText("카드를 받았어요! 🎉")).toBeInTheDocument();
+    fireEvent.click(within(game).getByRole("button", { name: "카드 풀이 보기" }));
+    expect(within(game).getAllByRole("columnheader", { name: "일주" }).length).toBeGreaterThan(0);
+
+    fireEvent.click(within(game).getByRole("button", { name: /다음/ }));
+    expect(within(game).getByText("일간 丙 (양화)")).toBeVisible();
+    await closeDialog();
+    expect(screen.getByText("1/10")).toBeInTheDocument();
+  });
+
+  test("게임에 져도 다시 도전할 수 있고, 세 번 지면 그냥 받기가 열려 풀이가 막히지 않는다", async () => {
+    render(<FortuneVillage access="ready" result={result} />);
     fireEvent.click(building(/운명의 도서관/));
-    const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getAllByRole("button", { name: /카드 받기/ })).toHaveLength(2);
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: /사주 원국 카드/ }));
+    const game = await screen.findByRole("dialog");
+    fireEvent.click(within(game).getByRole("button", { name: /게임 시작/ }));
 
-    fireEvent.click(within(dialog).getAllByRole("button", { name: /카드 받기/ })[0]);
-    expect(within(dialog).getByRole("columnheader", { name: "일주" })).toBeInTheDocument();
-
-    fireEvent.click(within(dialog).getByRole("button", { name: "왜 이런 결과?" }));
-    expect(within(dialog).getByText("일간 丙 (양화)")).toBeInTheDocument();
-    fireEvent.click(within(dialog).getByRole("button", { name: "앞면 보기" }));
-    expect(within(dialog).getByRole("columnheader", { name: "일주" })).toBeInTheDocument();
+    for (let i = 0; i < 3; i += 1) {
+      expect(within(game).queryByRole("button", { name: "그냥 받기" })).not.toBeInTheDocument();
+      fireEvent.click(within(game).getByRole("button", { name: "게임 실패" }));
+      fireEvent.click(within(game).getByRole("button", { name: "다시 도전" }));
+    }
+    fireEvent.click(within(game).getByRole("button", { name: "그냥 받기" }));
+    expect(within(game).getByText("카드를 받았어요! 🎉")).toBeInTheDocument();
+    await closeDialog();
+    expect(screen.getByText("1/10")).toBeInTheDocument();
   });
 
   test("나의 집은 카드 3장을 모아야 열린다", async () => {
@@ -71,23 +118,23 @@ describe("FortuneVillage", () => {
     expect(await screen.findByText(/카드 3장 이상 모으면 열려요/)).toBeInTheDocument();
     await closeDialog();
 
-    for (const name of [/운명의 도서관/, /행운의 상점/]) {
-      fireEvent.click(building(name));
-      const dialog = await screen.findByRole("dialog");
-      for (const button of within(dialog).getAllByRole("button", { name: /카드 받기/ })) fireEvent.click(button);
-      await closeDialog();
-    }
+    await winCard(/운명의 도서관/, /사주 원국 카드/);
+    await closeDialog();
+    await winCard(/운명의 도서관/, /대운 카드/);
+    await closeDialog();
+    await winCard(/행운의 상점/, /재물 카드/);
+    await closeDialog();
 
     fireEvent.click(building(/나의 집, 종합 결과 · 기록, 카드 0\/2/));
     const home = await screen.findByRole("dialog");
-    expect(within(home).getAllByRole("button", { name: /카드 받기/ })).toHaveLength(2);
-    expect(within(home).getByRole("button", { name: /전체 결과 한 번에 보기/ })).toBeInTheDocument();
+    expect(within(home).getAllByRole("button", { name: /도전하기/ })).toHaveLength(2);
+    expect(within(home).getByRole("button", { name: /전체 결과 보기/ })).toBeInTheDocument();
+    expect(within(home).getByRole("link", { name: /기록/ })).toHaveAttribute("href", "/fortune/history");
   });
 
   test("본인 결과의 진행은 이 브라우저에 남고 지인 결과는 남지 않는다", async () => {
     const { unmount } = render(<FortuneVillage access="ready" result={result} storageKey="self" />);
-    fireEvent.click(building(/행운의 상점/));
-    fireEvent.click(within(await screen.findByRole("dialog")).getAllByRole("button", { name: /카드 받기/ })[0]);
+    await winCard(/행운의 상점/, /재물 카드/);
     unmount();
 
     render(<FortuneVillage access="ready" result={result} storageKey="self" />);
@@ -104,37 +151,23 @@ describe("FortuneVillage", () => {
     pending.themes = pending.themes.map((t) => ({ ...t, paragraphs: [PENDING_TEXT] }));
     render(<FortuneVillage access="ready" result={pending} />);
 
-    fireEvent.click(building(/행운의 상점/));
-    const dialog = await screen.findByRole("dialog");
-    fireEvent.click(within(dialog).getAllByRole("button", { name: /카드 받기/ })[0]);
+    await winCard(/행운의 상점/, /재물 카드/);
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "카드 풀이 보기" }));
     expect(within(dialog).getByText("준비된 풀이 문장이 없어요")).toBeInTheDocument();
     expect(within(dialog).queryByText(PENDING_TEXT)).not.toBeInTheDocument();
   });
 
-  test("전체 결과 보기로 바꾸면 기존 결과 화면이 나오고 마을로 돌아올 수 있다", async () => {
-    render(<FortuneVillage access="ready" result={result} />);
-    for (const name of [/운명의 도서관/, /행운의 상점/]) {
-      fireEvent.click(building(name));
-      const dialog = await screen.findByRole("dialog");
-      for (const button of within(dialog).getAllByRole("button", { name: /카드 받기/ })) fireEvent.click(button);
-      await closeDialog();
-    }
-    fireEvent.click(building(/나의 집/));
-    fireEvent.click(await screen.findByRole("button", { name: /전체 결과 한 번에 보기/ }));
-
-    expect(await screen.findByRole("heading", { level: 2, name: "사주 원국" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "마을로 돌아가기" }));
-    expect(screen.getByRole("heading", { level: 1, name: /미리봄 마을/ })).toBeInTheDocument();
-  });
-
-  test("계산이 끝나면 카드를 하나도 안 받아도 내 사주 결과 보기 버튼이 있고, 누르면 원국 표가 보인다", async () => {
+  test("계산이 끝나면 카드를 하나도 안 받아도 내 사주 결과 보기 버튼이 있고, 누르면 원국 표가 보이고 마을로 돌아올 수 있다", () => {
     render(<FortuneVillage access="ready" result={result} />);
 
     fireEvent.click(screen.getByRole("button", { name: "내 사주 결과 보기" }));
-    expect(await screen.findByRole("heading", { level: 2, name: "사주 원국" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "원국" }));
+    expect(screen.getByRole("heading", { level: 2, name: "사주 원국" })).toBeVisible();
     expect(screen.getAllByRole("columnheader", { name: "일주" }).length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByRole("button", { name: "마을로 돌아가기" }));
+    fireEvent.click(screen.getByRole("button", { name: /마을로/ }));
     expect(screen.getByRole("button", { name: "내 사주 결과 보기" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: /미리봄 마을/ })).toBeInTheDocument();
   });
 
   test("손님과 입력 전에는 내 사주 결과 보기 버튼이 없다", () => {
@@ -145,7 +178,7 @@ describe("FortuneVillage", () => {
     expect(screen.queryByRole("button", { name: "내 사주 결과 보기" })).not.toBeInTheDocument();
   });
 
-  test("승인 문장이 하나도 없어도 결과 목록에 원국 표와 근거 칩이 보인다", async () => {
+  test("승인 문장이 하나도 없어도 결과 목록에 원국 표와 근거 칩이 있다", () => {
     const pending = buildDummyResult();
     pending.annual.summary = PENDING_TEXT;
     pending.annual.findings = pending.annual.findings.map((f) => ({ ...f, text: PENDING_TEXT }));
@@ -154,7 +187,8 @@ describe("FortuneVillage", () => {
     render(<FortuneVillage access="ready" result={pending} />);
 
     fireEvent.click(screen.getByRole("button", { name: "내 사주 결과 보기" }));
-    expect(await screen.findByRole("heading", { level: 2, name: "사주 원국" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "원국" }));
+    expect(screen.getByRole("heading", { level: 2, name: "사주 원국" })).toBeVisible();
     expect(screen.queryByText(PENDING_TEXT)).not.toBeInTheDocument();
     expect(screen.getAllByText("준비된 풀이 문장이 없어요").length).toBeGreaterThan(0);
     const firstBasis = pending.annual.findings[0].basis;
@@ -162,29 +196,24 @@ describe("FortuneVillage", () => {
     for (const t of pending.themes) for (const b of t.basis) expect(screen.getAllByText(b).length).toBeGreaterThan(0);
   });
 
-  test("프리미엄 설정이 있으면 마을에는 짧은 카드가, 결과 화면에는 일반 풀이 바로 뒤에 프리미엄 풀이가 이어진다", async () => {
+  test("프리미엄 설정이 있으면 마을에서 프리미엄 풀이 버튼으로 결과의 프리미엄 페이지가 바로 열린다", () => {
     const premium = { source: { kind: "saved" as const }, credits: { granted: 10, used: 3, remaining: 7 } };
     render(<FortuneVillage access="ready" result={result} premium={premium} />);
 
     expect(screen.queryByRole("button", { name: "AI로 다시 풀어 보기" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /프리미엄 풀이 보기/ }));
+    fireEvent.click(screen.getByRole("button", { name: /프리미엄 풀이/ }));
 
-    // The free sections come first, then the premium reading, all on one screen.
-    const zodiac = await screen.findByRole("heading", { level: 2, name: /띠/ });
-    const premiumTitle = screen.getByRole("heading", { level: 2, name: "프리미엄 풀이" });
-    expect(zodiac.compareDocumentPosition(premiumTitle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 2, name: "사주 원국" })).toBeInTheDocument();
-    expect(screen.getByText("바로 보는 캐릭터 풀이예요")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "프리미엄 풀이" })).toBeVisible();
+    expect(screen.getByText("바로 보는 캐릭터 풀이예요")).toBeVisible();
     expect(screen.getByRole("button", { name: "AI로 다시 풀어 보기" })).toBeEnabled();
     expect(screen.getByText("10회 중 7회")).toBeInTheDocument();
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   test("손님과 프리미엄 설정이 없는 화면에는 프리미엄 버튼이 없다", () => {
     render(<FortuneVillage access="guest" />);
-    expect(screen.queryByRole("button", { name: "프리미엄 풀이 보기" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /프리미엄 풀이/ })).not.toBeInTheDocument();
     cleanup();
     render(<FortuneVillage access="ready" result={result} />);
-    expect(screen.queryByRole("button", { name: "프리미엄 풀이 보기" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /프리미엄 풀이/ })).not.toBeInTheDocument();
   });
 });

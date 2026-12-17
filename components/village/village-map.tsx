@@ -237,26 +237,27 @@ export function VillageMap({ title, badge, status, somiLine, hint, onSelect }: V
   };
 
   return (
-    <section aria-label="미리봄 마을" className="relative flex flex-col gap-3 md:block md:overflow-hidden md:rounded-3xl md:ring-1 md:ring-foreground/10">
-      {/* Title: above the picture on a phone, a plate over the picture's own logo on a wide screen. */}
-      <div className="pointer-events-none flex flex-col gap-1 rounded-2xl bg-white/90 px-3 py-2 shadow-md ring-2 ring-village-gold/80 md:absolute md:top-3 md:left-3 md:z-30 md:min-h-[34%] md:min-w-[22%] md:max-w-[78%]">
-        <span className="w-fit rounded-full bg-village-plum px-2 py-0.5 text-[10px] font-semibold text-white max-md:hidden">{badge}</span>
-        <h1 className="font-heading text-lg font-semibold tracking-tight text-balance text-neutral-900 md:text-xl">{title}</h1>
-        <p className="text-xs text-neutral-600">건물을 누르거나 땅을 눌러 걸어 보세요</p>
-      </div>
+    <section aria-label="미리봄 마을" className="flex min-h-0 flex-1 flex-col gap-2">
+      <div className="flex min-h-0 flex-1 items-center justify-center" style={{ containerType: "size" }}>
+        <div
+          ref={frame}
+          tabIndex={0}
+          aria-label="마을 지도. 화면을 눌러 걷고, 방향키로 움직이고, 건물 앞에서 Enter를 누르면 들어갑니다"
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={stopDrag}
+          onPointerCancel={stopDrag}
+          onPointerLeave={stopDrag}
+          onKeyDown={onKeyDown}
+          className="relative touch-pan-y overflow-hidden rounded-3xl ring-1 ring-foreground/10 outline-none select-none focus-visible:ring-4 focus-visible:ring-ring max-md:size-full md:aspect-[1600/675] md:w-[min(100cqw,calc(100cqh*1600/675))]"
+        >
+          {/* Title: only a screen-reader heading on a phone; on a wide screen a plate over the picture's own logo. */}
+          <div className="pointer-events-none z-30 flex flex-col gap-1 rounded-2xl bg-white/90 px-3 py-2 shadow-md ring-2 ring-village-gold/80 max-md:sr-only md:absolute md:top-3 md:left-3 md:min-h-[34%] md:min-w-[22%] md:max-w-[78%]">
+            <span className="w-fit rounded-full bg-village-plum px-2 py-0.5 text-[10px] font-semibold text-white">{badge}</span>
+            <h1 className="font-heading text-lg font-semibold tracking-tight text-balance text-neutral-900 md:text-xl">{title}</h1>
+            <p className="text-xs text-neutral-600">건물을 누르거나 땅을 눌러 걸어 보세요</p>
+          </div>
 
-      <div
-        ref={frame}
-        tabIndex={0}
-        aria-label="마을 지도. 화면을 눌러 걷고, 방향키로 움직이고, 건물 앞에서 Enter를 누르면 들어갑니다"
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={stopDrag}
-        onPointerCancel={stopDrag}
-        onPointerLeave={stopDrag}
-        onKeyDown={onKeyDown}
-        className="relative h-[min(62dvh,360px)] touch-pan-y overflow-hidden rounded-3xl ring-1 ring-foreground/10 outline-none select-none focus-visible:ring-4 focus-visible:ring-ring md:h-auto md:aspect-[1600/675] md:rounded-none md:ring-0"
-      >
         <div ref={world} className="absolute top-0 left-0 h-full aspect-[1600/675] will-change-transform">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -369,9 +370,8 @@ export function VillageMap({ title, badge, status, somiLine, hint, onSelect }: V
             <span className="rounded-full bg-white px-3 py-1 text-xs font-medium text-neutral-800 shadow ring-1 ring-village-gold/70">{TRAVEL[travel.id].caption}</span>
           </div>
         )}
-      </div>
 
-      <div className="flex items-center gap-2 rounded-2xl bg-white/90 p-1.5 pr-3 shadow-md ring-2 ring-village-gold/80 md:absolute md:right-3 md:bottom-3 md:z-30 md:max-w-sm">
+      <div className="pointer-events-none absolute right-2 bottom-2 left-2 z-30 flex items-center gap-2 rounded-2xl bg-white/90 p-1.5 pr-3 shadow-md ring-2 ring-village-gold/80 md:left-auto md:right-3 md:bottom-3 md:max-w-sm">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={SOMI.src} alt={SOMI.alt} draggable={false} className="size-9 shrink-0" />
         <p aria-live="polite" className="text-xs/snug text-neutral-800">
@@ -379,9 +379,11 @@ export function VillageMap({ title, badge, status, somiLine, hint, onSelect }: V
           {somiLine}
         </p>
       </div>
+        </div>
+      </div>
 
       {/* Phone only: every building as a big button, so none depends on where the picture is scrolled. Screen readers use the pins above, so this copy is hidden from them. */}
-      <ul aria-hidden className="grid grid-cols-3 gap-2 md:hidden">
+      <ul aria-hidden className="grid shrink-0 grid-cols-6 gap-1 md:hidden">
         {BUILDINGS.map((b) => {
           const st = status[b.id];
           return (
@@ -390,13 +392,13 @@ export function VillageMap({ title, badge, status, somiLine, hint, onSelect }: V
                 type="button"
                 onClick={() => go(b.id)}
                 tabIndex={-1}
-                className="flex min-h-14 w-full flex-col items-center justify-center gap-0.5 rounded-2xl bg-white/90 px-1 py-1.5 text-xs font-semibold text-neutral-800 shadow-sm ring-1 ring-village-gold/70 outline-none focus-visible:ring-4 focus-visible:ring-ring"
+                className="flex min-h-12 w-full flex-col items-center justify-center gap-0 rounded-xl bg-white/90 px-0.5 py-1 text-[0.625rem] font-semibold text-neutral-800 shadow-sm ring-1 ring-village-gold/70 outline-none focus-visible:ring-4 focus-visible:ring-ring"
               >
                 <span className="flex items-center gap-1 text-center leading-tight">
                   {st.locked && <LockIcon aria-hidden className="size-3" />}
                   {b.name}
                 </span>
-                <span className="text-[10px] font-normal text-neutral-500">
+                <span className="text-[0.5625rem] font-normal text-neutral-500">
                   {st.collected}/{st.total}
                 </span>
               </button>

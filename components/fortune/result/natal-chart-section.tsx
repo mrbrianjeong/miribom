@@ -58,11 +58,10 @@ const ROWS: Row[] = [
   { label: "십이운성", render: (p) => p.lifeStage },
 ];
 
-export function NatalChartBody({ natal }: { natal: NatalChart }) {
-  const totalChars = natal.pillars.length * 2;
-
+/** The four pillars as a table. */
+export function NatalTable({ natal }: { natal: NatalChart }) {
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       {!natal.hourKnown && (
         <Alert>
           <InfoIcon />
@@ -98,7 +97,15 @@ export function NatalChartBody({ natal }: { natal: NatalChart }) {
           ))}
         </TableBody>
       </Table>
+    </div>
+  );
+}
 
+/** Element counts, relations and shinsal. */
+export function NatalExtras({ natal }: { natal: NatalChart }) {
+  const totalChars = natal.pillars.length * 2;
+  return (
+    <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-3">
         <ResultSubheading>오행 분포</ResultSubheading>
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-5">
@@ -116,7 +123,7 @@ export function NatalChartBody({ natal }: { natal: NatalChart }) {
         </ul>
       </div>
 
-      <div className="grid gap-6 sm:grid-cols-2">
+      <div className="grid gap-5 sm:grid-cols-2">
         <div className="flex flex-col gap-3">
           <ResultSubheading>합충형파해</ResultSubheading>
           <RuleHitList hits={natal.relations} emptyText="원국 안에서 눈에 띄는 합충형파해가 없어요." />
@@ -126,6 +133,15 @@ export function NatalChartBody({ natal }: { natal: NatalChart }) {
           <RuleHitList hits={natal.shinsal} emptyText="해당하는 신살이 없어요." />
         </div>
       </div>
+    </div>
+  );
+}
+
+export function NatalChartBody({ natal }: { natal: NatalChart }) {
+  return (
+    <div className="flex flex-col gap-6">
+      <NatalTable natal={natal} />
+      <NatalExtras natal={natal} />
     </div>
   );
 }

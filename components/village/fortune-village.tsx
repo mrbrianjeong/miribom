@@ -2,19 +2,21 @@
 
 import { useMemo, useRef, useState } from "react";
 
-import { ScrollTextIcon, XIcon } from "lucide-react";
+import Link from "next/link";
+import { PencilLineIcon, ScrollTextIcon, SparklesIcon, XIcon } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent } from "@/components/ui/dialog";
 
-import { EntertainmentNotice, FortuneResultView } from "../fortune/fortune-result-view";
+import { FortuneResultView } from "../fortune/fortune-result-view";
 import { PremiumPanel, type PremiumConfig } from "../premium/premium-panel";
-import type { FortuneHistoryItem, FortuneResult, SaveStatus } from "../fortune/types";
+import type { FortuneResult, SaveStatus } from "../fortune/types";
 import { BuildingRoom, type VillageAccess } from "./building-room";
+import { CardGame } from "./card-game";
 import { VillageHud } from "./village-hud";
 import { type BuildingStatus } from "./village-scene";
 import { VillageMap } from "./village-map";
-import { ALL_CARDS, BUILDING_BY_ID, BUILDING_TAROT, BUILDINGS, type BuildingId, CARD_TAROT } from "./village-data";
+import { ALL_CARDS, BUILDING_BY_ID, BUILDING_TAROT, BUILDINGS, type BuildingId, type CardId, CARD_TAROT } from "./village-data";
 import { signatureOf, useCollection } from "./village-progress";
 
 type FortuneVillageProps = {
@@ -23,7 +25,6 @@ type FortuneVillageProps = {
   save?: SaveStatus;
   /** localStorage key for card progress. null keeps progress in memory (acquaintance results). */
   storageKey?: string | null;
-  history?: FortuneHistoryItem[];
   /** Where to enter or change the birth info. */
   inputHref?: string;
   saveRetryHref?: string;
@@ -50,7 +51,6 @@ export function FortuneVillage({
   result,
   save = "saved",
   storageKey = null,
-  history,
   inputHref = "/fortune",
   saveRetryHref,
   onRestart,
@@ -59,6 +59,8 @@ export function FortuneVillage({
   children,
 }: FortuneVillageProps) {
   const [selected, setSelected] = useState<BuildingId | null>(null);
+  const [gameCard, setGameCard] = useState<CardId | null>(null);
+  const [listPage, setListPage] = useState<string | undefined>(undefined);
   const [sheetDrag, setSheetDrag] = useState(0);
   const dragStart = useRef<number | null>(null);
   const [view, setView] = useState<"village" | "list">(initialView);
@@ -106,20 +108,6 @@ export function FortuneVillage({
     premium && access === "ready" && result ? (
       <PremiumPanel source={premium.source} credits={panelCredits} onRemainingChange={setRemaining} result={result} />
     ) : null;
-  // Village home: a short card that leads to it.
-  const homePremium =
-    premium && access === "ready" && result ? (
-      <PremiumPanel
-        source={premium.source}
-        credits={panelCredits}
-        onRemainingChange={setRemaining}
-        onOpen={() => {
-          setView("list");
-          window.setTimeout(() => document.getElementById("premium")?.scrollIntoView?.({ block: "start" }), 60);
-        }}
-      />
-    ) : null;
-
   if (view === "list" && result) {
     return (
       <FortuneResultView
@@ -128,9 +116,10 @@ export function FortuneVillage({
         saveRetryHref={saveRetryHref}
         onRestart={onRestart}
         premiumSlot={premiumPanel}
+        initialPage={listPage}
         onBack={() => {
           setView("village");
-          window.scrollTo({ top: 0 });
+          setListPage(undefined);
         }}
       />
     );
@@ -141,32 +130,11 @@ export function FortuneVillage({
   const hint: BuildingId | null = ready && collectedCount === 0 ? "library" : null;
   const room = selected ? BUILDING_BY_ID[selected] : null;
 
+  const gameBuilding = gameCard ? BUILDINGS.find((b) => b.cards.includes(gameCard))! : null;
+
   return (
-    <main className="flex flex-1 justify-center px-4 py-6 md:py-10">
-      <div className="flex w-full max-w-3xl flex-col gap-4 md:max-w-5xl">
-        <VillageMap
-          title={ready ? `${name}님의 미리봄 마을` : "미리봄 마을"}
-          badge="2027 정미년 · 재미로 보는 운세"
-          status={status}
-          somiLine={somiLineFor(access, collectedCount, total, name)}
-          hint={hint}
-          onSelect={setSelected}
-        />
-
-        {ready && (
-          <Button
-            size="lg"
-            onClick={() => {
-              setView("list");
-              window.scrollTo({ top: 0 });
-            }}
-            className="h-12 w-full text-base font-semibold"
-          >
-            <ScrollTextIcon data-icon="inline-start" />
-            내 사주 결과 보기
-          </Button>
-        )}
-
+    <main className="flex min-h-0 flex-1 flex-col items-center px-3 py-2 md:px-6 md:py-3">
+      <div className="flex min-h-0 w-full max-w-5xl flex-1 flex-col gap-2">
         <VillageHud
           collected={collectedCount}
           total={total}
@@ -176,16 +144,62 @@ export function FortuneVillage({
           tarot={tarot}
         />
 
-        {homePremium}
-        {children}
-        <EntertainmentNotice />
+        <VillageMap
+          title={ready ? `${name}님의 미리봄 마을` : "미리봄 마을"}
+          badge="2027 정미년 · 재미로 보는 운세"
+          status={status}
+          somiLine={somiLineFor(access, collectedCount, total, name)}
+          hint={hint}
+          onSelect={setSelected}
+        />
+
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {ready ? (
+            <>
+              <Button
+                size="lg"
+                onClick={() => {
+                  setListPage(undefined);
+                  setView("list");
+                }}
+                className="h-11 min-w-0 flex-1 text-base font-semibold"
+              >
+                <ScrollTextIcon data-icon="inline-start" />
+                내 사주 결과 보기
+              </Button>
+              {premium && (
+                <Button
+                  size="lg"
+                  variant="outline"
+                  onClick={() => {
+                    setListPage("premium");
+                    setView("list");
+                  }}
+                  className="h-11 flex-1 text-base font-semibold"
+                >
+                  <SparklesIcon data-icon="inline-start" />
+                  프리미엄 풀이
+                </Button>
+              )}
+            </>
+          ) : (
+            <>
+              <Link href={inputHref} className={buttonVariants({ size: "lg" }) + " h-11 min-w-0 flex-1 text-base font-semibold"}>
+                <PencilLineIcon data-icon="inline-start" />
+                {access === "guest" ? "로그인하고 시작하기" : "생년월일 입력하기"}
+              </Link>
+              {children}
+            </>
+          )}
+        </div>
+        <p className="shrink-0 text-center text-[0.6875rem] text-muted-foreground">재미로 보는 운세예요. 중요한 결정은 나의 판단을 믿어 주세요.</p>
       </div>
 
-      <Dialog open={room !== null} onOpenChange={(open) => !open && setSelected(null)}>
+      <Dialog open={room !== null && gameCard === null} onOpenChange={(open) => !open && setSelected(null)}>
         <DialogContent
           showCloseButton={false}
           style={{ transform: sheetDrag ? `translateY(${sheetDrag}px)` : undefined, transition: sheetDrag ? "none" : undefined }}
-          className="flex max-h-[88dvh] flex-col gap-0 overflow-hidden bg-linear-to-b from-village-panel to-village-panel-soft p-0 ring-2 ring-village-gold/70 max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:max-w-full max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-b-none sm:max-w-2xl"
+          className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden bg-linear-to-b from-village-panel to-village-panel-soft p-0 ring-2 ring-village-gold/70 max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:max-w-full max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-b-none sm:max-w-2xl"
         >
           {/* The grip and the close button stay put while the room scrolls under them. Pull the grip down to close. */}
           <div
@@ -225,20 +239,33 @@ export function FortuneVillage({
               result={result ?? null}
               collected={collected}
               missingToUnlock={Math.max(0, room.unlockCards - collectedCount)}
-              onCollect={collect}
+              onOpenCard={setGameCard}
               save={save}
               saveRetryHref={saveRetryHref}
-              history={history}
               inputHref={inputHref}
               onRestart={onRestart}
               onShowList={() => {
                 setSelected(null);
                 setView("list");
-                window.scrollTo({ top: 0 });
               }}
             />
           )}
           </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={gameCard !== null && result !== undefined} onOpenChange={(open) => !open && setGameCard(null)}>
+        <DialogContent className="flex h-[min(40rem,94dvh)] flex-col gap-3 bg-linear-to-b from-village-panel to-village-panel-soft p-3 ring-2 ring-village-gold/70 max-sm:top-0 max-sm:left-0 max-sm:h-dvh max-sm:max-w-full max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none sm:max-w-lg">
+          {gameCard && gameBuilding && result && (
+            <CardGame
+              key={gameCard}
+              card={gameCard}
+              building={gameBuilding}
+              result={result}
+              collected={collected.has(gameCard)}
+              onCollect={collect}
+            />
+          )}
         </DialogContent>
       </Dialog>
     </main>
