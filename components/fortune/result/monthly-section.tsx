@@ -1,0 +1,40 @@
+import { Badge } from "@/components/ui/badge";
+
+import type { MonthlyFortune } from "../types";
+import { ResultSection } from "./result-section";
+
+/** "2027-02-04 11:46" → "2/4 11:46" */
+function shortDateTime(value: string): string {
+  const [date, time] = value.split(" ");
+  const [, month, day] = date.split("-");
+  return `${Number(month)}/${Number(day)}${time ? ` ${time}` : ""}`;
+}
+
+export function MonthlySection({ months }: { months: MonthlyFortune[] }) {
+  return (
+    <ResultSection
+      id="monthly"
+      title="12개월 월운"
+      description="달은 절기가 들어오는 시각에 바뀌어요. 그래서 양력 1일과 시작일이 달라요."
+    >
+      <ol className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+        {months.map((month) => (
+          <li key={month.startsAt} className="flex flex-col gap-1.5 border-b pb-4 last:border-0 sm:[&:nth-last-child(2)]:border-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-base font-semibold" lang="zh-Hant">
+                {month.ganZhi}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                {shortDateTime(month.startsAt)} – {shortDateTime(month.endsAt)}
+              </span>
+              <Badge variant="secondary" className="ml-auto">
+                {month.tenGod}
+              </Badge>
+            </div>
+            <p className="text-sm/relaxed">{month.text}</p>
+          </li>
+        ))}
+      </ol>
+    </ResultSection>
+  );
+}
