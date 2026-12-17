@@ -7,7 +7,7 @@ import { HistoryIcon } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 import { FortuneInputForm, type FortuneSubmitResult } from "./fortune-input-form";
-import { FortuneVillage } from "../village/fortune-village";
+import { ReadingScreen } from "../quest/journey/reading-screen";
 import type { PremiumCredits } from "@/lib/premium/credits";
 import type { FortuneInput, FortuneResultState } from "./types";
 import type { FortuneInputDraft } from "./validate-input";
@@ -35,9 +35,7 @@ export function FortuneFlow({ today, onSubmit, defaultValues, premiumCredits }: 
 
   if (result) {
     return (
-      <FortuneVillage
-        access="ready"
-        initialView="list"
+      <ReadingScreen
         result={result.result}
         save={result.save}
         premium={
