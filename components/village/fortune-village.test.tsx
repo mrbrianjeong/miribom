@@ -107,7 +107,7 @@ describe("FortuneVillage", () => {
     fireEvent.click(building(/행운의 상점/));
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getAllByRole("button", { name: /카드 받기/ })[0]);
-    expect(within(dialog).getByText("검수를 마친 뒤에 공개돼요")).toBeInTheDocument();
+    expect(within(dialog).getByText("준비된 풀이 문장이 없어요")).toBeInTheDocument();
     expect(within(dialog).queryByText(PENDING_TEXT)).not.toBeInTheDocument();
   });
 

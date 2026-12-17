@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 
+import { DeleteHistoryButton } from "./delete-history-button";
 import type { FortuneHistoryItem } from "./types";
 
 type HistoryListProps = {
@@ -15,6 +16,8 @@ type HistoryListProps = {
   limit?: number;
   allHref?: string;
   heading?: "h1" | "h2";
+  /** Show a delete button on each item. */
+  canDelete?: boolean;
 };
 
 function formatDate(value: string): string {
@@ -23,7 +26,7 @@ function formatDate(value: string): string {
   return `${Number(month)}월 ${Number(day)}일`;
 }
 
-export function HistoryList({ items, hrefFor, limit, allHref, heading = "h2" }: HistoryListProps) {
+export function HistoryList({ items, hrefFor, limit, allHref, heading = "h2", canDelete = false }: HistoryListProps) {
   const visible = limit ? items.slice(0, limit) : items;
   const Heading = heading;
 
@@ -51,10 +54,10 @@ export function HistoryList({ items, hrefFor, limit, allHref, heading = "h2" }: 
         ) : (
           <ul className="flex flex-col gap-2">
             {visible.map((item) => (
-              <li key={item.id}>
+              <li key={item.id} className="flex items-center gap-1">
                 <Link
                   href={hrefFor(item)}
-                  className="flex items-center gap-3 rounded-lg border p-3 transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:outline-none"
+                  className="flex min-w-0 flex-1 items-center gap-3 rounded-lg border p-3 transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:outline-none"
                 >
                   <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted text-base font-semibold" lang="zh-Hant">
                     {item.ganZhi}
@@ -71,6 +74,7 @@ export function HistoryList({ items, hrefFor, limit, allHref, heading = "h2" }: 
                   </span>
                   <ChevronRightIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
                 </Link>
+                {canDelete && <DeleteHistoryButton />}
               </li>
             ))}
           </ul>

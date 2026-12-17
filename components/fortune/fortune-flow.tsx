@@ -37,6 +37,7 @@ export function FortuneFlow({ today, onSubmit, defaultValues, history, premiumCr
     return (
       <FortuneVillage
         access="ready"
+        initialView="list"
         result={result.result}
         save={result.save}
         premium={

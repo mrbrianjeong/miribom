@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { PENDING_TEXT } from "@/lib/fortune/engine-adapter";
 
 import { getCharacter } from "./characters";
 import { buildReadingFacts } from "./facts";
@@ -49,10 +50,10 @@ describe("프롬프트 조립", () => {
   test("검수된 문장이 하나도 없으면 사실이 만들어지지 않는다(LLM을 부르지 않는다)", () => {
     const empty = {
       ...result,
-      annual: { ...result.annual, summary: "이 풀이는 검수를 마친 뒤에 보여 드릴게요.", findings: [] },
-      themes: result.themes.map((t) => ({ ...t, paragraphs: ["이 풀이는 검수를 마친 뒤에 보여 드릴게요."] })),
-      months: result.months.map((m) => ({ ...m, text: "이 풀이는 검수를 마친 뒤에 보여 드릴게요." })),
-      zodiac: { ...result.zodiac, text: "이 풀이는 검수를 마친 뒤에 보여 드릴게요." },
+      annual: { ...result.annual, summary: PENDING_TEXT, findings: [] },
+      themes: result.themes.map((t) => ({ ...t, paragraphs: [PENDING_TEXT] })),
+      months: result.months.map((m) => ({ ...m, text: PENDING_TEXT })),
+      zodiac: { ...result.zodiac, text: PENDING_TEXT },
     };
     expect(buildReadingFacts(empty)).toBeNull();
   });
@@ -60,11 +61,11 @@ describe("프롬프트 조립", () => {
   test("검수 전 문구는 사실에서 빠진다", () => {
     const partial = {
       ...result,
-      months: result.months.map((m) => ({ ...m, text: "이 풀이는 검수를 마친 뒤에 보여 드릴게요." })),
+      months: result.months.map((m) => ({ ...m, text: PENDING_TEXT })),
     };
     const facts = buildReadingFacts(partial);
     expect(facts?.months).toEqual([]);
     expect(facts?.sections).not.toContain("months");
-    expect(JSON.stringify(facts)).not.toContain("검수를 마친 뒤에");
+    expect(JSON.stringify(facts)).not.toContain(PENDING_TEXT);
   });
 });
