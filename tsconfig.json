@@ -19,7 +19,8 @@
       }
     ],
     "paths": {
-      "@/*": ["./*"]
+      "@/*": ["./*"],
+      "@quest-optional/*": ["./components/quest/journey/optional/*"]
     }
   },
   "include": [

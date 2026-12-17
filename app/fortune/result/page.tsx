@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 
 import { FortuneResultView } from '@/components/fortune/fortune-result-view'
-import { FortuneVillage } from '@/components/village/fortune-village'
+import { ReadingScreen } from '@/components/quest/journey/reading-screen'
 import { loadSelfFortune } from '@/lib/fortune/self-history'
 import { loadCredits } from '@/lib/premium/credits'
 import { createClient } from '@/lib/supabase/server'
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 
 /**
  * The signed-in user's own result, recomputed from the saved input (the engine
- * is deterministic) and shown as the village. Acquaintance results are shown on
+ * is deterministic): the full general reading, then "운명 여정 시작". Acquaintance results are shown on
  * /fortune and never reach here.
  */
 export default async function FortuneResultPage() {
@@ -39,12 +39,10 @@ export default async function FortuneResultPage() {
   const credits = await loadCredits(supabase)
 
   return (
-    <FortuneVillage
-      access="ready"
+    <ReadingScreen
       result={snapshot.calculation.result}
       save="saved"
-      storageKey="self"
-      initialView="list"
+      journeyHref="/"
       premium={{ source: { kind: 'saved' }, credits }}
     />
   )
