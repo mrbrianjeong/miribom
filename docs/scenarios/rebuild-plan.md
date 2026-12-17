@@ -32,3 +32,9 @@
 - 게임 로직은 순수 함수로 분리해 단위 테스트를 쓴다.
 - 지인 입력과 LLM 출력은 저장하지 않는다. `.env.local`은 읽지 않는다.
 - 커밋까지만 하고 푸시는 하지 않는다. 메인 폴더 브랜치를 바꾸지 않는다.
+
+## 브랜치와 PR 통합 규칙 (2026-12-17)
+- 통합 브랜치는 `feat/quest-base`다. 하위 세션의 PR은 모두 `feat/quest-base`를 대상으로 열고, 전부 모이면 `feat/quest-base` → `main` PR 한 개로 올린다.
+- 하위 세션은 완료 전에 `git merge feat/quest-base`로 최신 통합 브랜치를 받아 자기 소유 영역 안에서만 충돌을 해결하고, 커밋만 한다(푸시와 PR 생성은 하지 않는다).
+- 병합 순서: quest-engine → (quest-castle, quest-voyage-mine, quest-destiny) → quest-shell. 앞 PR이 들어가면 뒤 브랜치는 다시 `feat/quest-base`를 받는다.
+- 확정된 결정은 `game-scenario.md` §8이 정답이다. 옥상 도구 힌트는 12초/30초, 기울기 센서는 1차 범위 제외(버튼 우선)다.
