@@ -1,8 +1,19 @@
 import { render, screen } from "@testing-library/react";
 import { expect, test } from "vitest";
 
-import { DUMMY_HISTORY } from "./dummy-history";
+import type { FortuneHistoryItem } from "./types";
 import { HistoryList } from "./history-list";
+
+const DUMMY_HISTORY: FortuneHistoryItem[] = ["a", "b", "c"].map((id, i) => ({
+  id,
+  name: "김미리",
+  birthSummary: "1995.08.17 양력 · 13:20 · 여",
+  year: 2027,
+  ganZhi: "丁未",
+  zodiacAnimal: "돼지",
+  headline: "표현할 기회가 많아지는 해",
+  viewedAt: `2026-12-${17 - i}`,
+}));
 
 const hrefFor = (item: { id: string }) => `/fortune/result?id=${item.id}`;
 
@@ -11,7 +22,7 @@ test("기록은 최신순으로 결과 링크와 함께 보이고, 지인은 저
 
   const links = screen.getAllByRole("link");
   expect(links).toHaveLength(DUMMY_HISTORY.length);
-  expect(links[0]).toHaveAttribute("href", "/fortune/result?id=demo-3");
+  expect(links[0]).toHaveAttribute("href", "/fortune/result?id=a");
   expect(screen.getByText(/지인·가족 운세는 저장하지 않아서/)).toBeInTheDocument();
 });
 

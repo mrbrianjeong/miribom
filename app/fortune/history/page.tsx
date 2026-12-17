@@ -1,9 +1,9 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 
-import { DUMMY_HISTORY } from '@/components/fortune/dummy-history'
 import { HistoryList } from '@/components/fortune/history-list'
 import { buttonVariants } from '@/components/ui/button'
+import { loadSelfHistory } from '@/lib/fortune/self-history'
 import { createClient } from '@/lib/supabase/server'
 import Link from 'next/link'
 
@@ -14,12 +14,12 @@ export const metadata: Metadata = {
 export default async function FortuneHistoryPage() {
   const supabase = await createClient()
   const { data, error } = await supabase.auth.getClaims()
-  if (error || !data?.claims?.sub) {
+  const userId = data?.claims?.sub
+  if (error || !userId) {
     redirect('/auth/login?next=/fortune/history')
   }
 
-  // TODO(engine): load the signed-in user's saved self results.
-  const items = DUMMY_HISTORY
+  const items = await loadSelfHistory(supabase, userId)
 
   return (
     <main className="flex flex-1 justify-center px-4 py-8 md:py-12">
@@ -30,7 +30,7 @@ export default async function FortuneHistoryPage() {
             새 운세 보기
           </Link>
         </div>
-        <HistoryList items={items} hrefFor={(item) => `/fortune/result?id=${item.id}`} />
+        <HistoryList items={items} hrefFor={() => '/fortune/result'} />
       </div>
     </main>
   )
