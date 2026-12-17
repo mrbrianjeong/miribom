@@ -8,3 +8,4 @@
 - [saju-calculation](saju-calculation.md) — Read when computing 사주 pillars, converting birth times or lunar dates, or changing what the fortune input collects.
 - [interpretation-content](interpretation-content.md) — Read when writing, generating, reviewing, or sourcing fortune interpretation text.
 - [fortune-subject-data](fortune-subject-data.md) — Read when storing, logging, or displaying the birth data of the user or of people they look up.
+- [typography](typography.md) — Read when choosing fonts, changing font loading, or styling text on any screen.
