@@ -31,16 +31,16 @@ export function AlbumScreen() {
           </span>
         </header>
         <Progress value={Math.round((count / TOTAL_CARDS) * 100)} aria-label="모은 타로 카드" className="shrink-0" />
-        <ul className="grid min-h-0 flex-1 auto-rows-fr grid-cols-6 gap-1.5 overflow-y-auto rounded-2xl bg-village-panel p-2 ring-2 ring-village-gold/70 md:grid-cols-11" aria-label="타로 카드 22장">
+        <ul className="grid min-h-0 flex-1 grid-cols-6 content-start gap-1.5 overflow-y-auto rounded-2xl bg-village-panel p-2 ring-2 ring-village-gold/70 md:grid-cols-11" aria-label="타로 카드 22장">
           {TAROT_IDS.map((id) => {
             const card = tarotInfo(id);
             const got = hasCard(progress, id);
             return (
-              <li key={id} className="flex min-h-0 flex-col items-center gap-0.5">
-                <div className={cn("relative min-h-0 w-full flex-1 overflow-hidden rounded-md ring-1", got ? "ring-village-gold" : "bg-muted ring-border")}>
+              <li key={id} className="flex flex-col items-center gap-0.5">
+                <div className={cn("relative aspect-3/4 w-full overflow-hidden rounded-md ring-1", got ? "ring-village-gold" : "bg-muted ring-border")}>
                   {got ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={card.src} alt={`${card.ko} 카드`} className="size-full object-cover" />
+                    <img src={card.src} alt={`${card.ko} 카드`} className="size-full object-contain" />
                   ) : (
                     <span aria-label="아직 못 찾은 카드" className="flex size-full items-center justify-center text-xs text-muted-foreground">
                       ?

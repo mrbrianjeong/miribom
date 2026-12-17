@@ -45,7 +45,7 @@ function StopNode({ stop, state, enabled, index }: { stop: Stop; state: "done" |
     "--cy": `${stop.pc.y}%`,
   } as React.CSSProperties;
   const cls =
-    "absolute left-(--px) top-(--py) md:left-(--cx) md:top-(--cy) flex w-24 -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1 md:w-32";
+    "absolute left-(--px) top-(--py) md:left-(--cx) md:top-(--cy) flex w-24 -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1 md:w-44";
 
   return open ? (
     <Link href={stop.href} style={style} className={cn(cls, "focus-visible:outline-2 focus-visible:outline-ring")} aria-label={`${stop.label}${state === "current" ? " (지금 여기)" : ""}`}>
