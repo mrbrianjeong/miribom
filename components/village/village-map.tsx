@@ -1,59 +1,104 @@
 "use client";
 
 import { LockIcon, SparklesIcon } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
 
 import { BUILDINGS, type BuildingId, SOMI } from "./village-data";
 import type { BuildingStatus } from "./village-scene";
 
-/** Where each building sits on the town illustration, in % of the image. */
+/**
+ * Pin centres in % of the town picture. Each one sits on the picture's own English
+ * caption so the Korean pin covers it.
+ */
 const PIN: Record<BuildingId, { x: number; y: number }> = {
-  library: { x: 39, y: 47 },
-  observatory: { x: 51.5, y: 27 },
-  home: { x: 32, y: 24 },
-  shop: { x: 67, y: 33 },
-  atelier: { x: 79.5, y: 52 },
-  cafe: { x: 15, y: 50 },
+  library: { x: 38.9, y: 43.3 },
+  observatory: { x: 59.2, y: 21.3 },
+  home: { x: 33.2, y: 19.9 },
+  shop: { x: 69.7, y: 16.7 },
+  atelier: { x: 78.6, y: 45.1 },
+  cafe: { x: 17.8, y: 59.3 },
 };
 
+/** Flat captions that cover the remaining English labels. */
+const PLACES = [
+  { label: "중앙 광장", x: 53.5, y: 51.8 },
+  { label: "항구", x: 93.3, y: 65.2 },
+  { label: "종이비행기", x: 93, y: 18 },
+];
+
+const PLAZA = { x: 50, y: 82 };
+/** The walker stands a little below the pin it belongs to. */
+const stand = (id: BuildingId) => ({ x: PIN[id].x, y: Math.min(PIN[id].y + 11, 92) });
+const WALK_MS = 700;
+
 type VillageMapProps = {
+  /** Title plate over the picture's own logo. */
+  title: string;
+  badge: string;
   status: Record<BuildingId, BuildingStatus>;
   somiLine: string;
   hint: BuildingId | null;
   onSelect: (id: BuildingId) => void;
 };
 
-/** The town as an illustration with tappable building pins. */
-export function VillageMap({ status, somiLine, hint, onSelect }: VillageMapProps) {
+/** The town as an illustration with tappable building pins and a little walker. */
+export function VillageMap({ title, badge, status, somiLine, hint, onSelect }: VillageMapProps) {
   const scroller = useRef<HTMLDivElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [at, setAt] = useState<{ x: number; y: number }>(PLAZA);
+  const [walking, setWalking] = useState(false);
+  const [facingLeft, setFacingLeft] = useState(false);
 
   useEffect(() => {
     const el = scroller.current;
     if (el) el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2;
+    return () => {
+      if (timer.current) clearTimeout(timer.current);
+    };
   }, []);
 
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-center gap-3 rounded-2xl bg-card p-2 pr-4 ring-1 ring-foreground/10">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={SOMI.src} alt={SOMI.alt} draggable={false} className="size-12 shrink-0" />
-        <p aria-live="polite" className="text-sm/relaxed">
-          <span className="mr-1.5 font-medium">{SOMI.name}</span>
-          {somiLine}
-        </p>
-      </div>
+  const go = (id: BuildingId) => {
+    if (walking) return;
+    const to = stand(id);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setAt(to);
+      onSelect(id);
+      return;
+    }
+    setFacingLeft(to.x < at.x);
+    setWalking(true);
+    setAt(to);
+    timer.current = setTimeout(() => {
+      setWalking(false);
+      onSelect(id);
+    }, WALK_MS);
+  };
 
-      <div ref={scroller} className="overflow-x-auto overscroll-x-contain rounded-3xl ring-1 ring-foreground/10">
+  return (
+    <div className="relative overflow-hidden rounded-3xl ring-1 ring-foreground/10">
+      <div ref={scroller} className="overflow-x-auto overscroll-x-contain">
         <div className="relative min-w-[760px] md:min-w-0">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/game/scenes/town.webp"
             alt="벚꽃이 핀 언덕 위의 미리봄 마을. 도서관, 전망대, 공방, 카페 같은 건물이 보여요."
             draggable={false}
-            className="block aspect-[1600/713] w-full select-none"
+            className="block aspect-[1600/675] w-full select-none"
           />
+
+          {PLACES.map((p) => (
+            <span
+              key={p.label}
+              aria-hidden
+              style={{ left: `${p.x}%`, top: `${p.y}%` }}
+              className="pointer-events-none absolute min-w-28 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white px-2.5 py-1 text-center text-[11px] font-medium whitespace-nowrap text-neutral-700 shadow"
+            >
+              {p.label}
+            </span>
+          ))}
+
           {BUILDINGS.map((b) => {
             const st = status[b.id];
             const done = st.collected === st.total;
@@ -65,10 +110,10 @@ export function VillageMap({ status, somiLine, hint, onSelect }: VillageMapProps
                 key={b.id}
                 type="button"
                 aria-label={label}
-                onClick={() => onSelect(b.id)}
+                onClick={() => go(b.id)}
                 style={{ left: `${PIN[b.id].x}%`, top: `${PIN[b.id].y}%` }}
                 className={cn(
-                  "absolute flex min-h-10 -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-neutral-800 shadow-md ring-2 ring-white outline-none",
+                  "absolute flex min-h-10 -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-neutral-800 shadow-md ring-2 ring-village-gold outline-none",
                   "transition-transform hover:scale-105 focus-visible:ring-4 focus-visible:ring-ring motion-reduce:transition-none",
                   hint === b.id && "motion-safe:animate-[village-pulse-ring_1.6s_ease-out_infinite]",
                   st.locked && "opacity-80",
@@ -82,9 +127,37 @@ export function VillageMap({ status, somiLine, hint, onSelect }: VillageMapProps
               </button>
             );
           })}
+
+          <span
+            aria-hidden
+            style={{ left: `${at.x}%`, top: `${at.y}%`, transitionDuration: `${WALK_MS}ms` }}
+            className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full transition-[left,top] ease-linear motion-reduce:transition-none"
+          >
+            <span
+              style={{ backgroundImage: "url(/game/guides/walk.webp)", backgroundSize: "300% 100%", transform: facingLeft ? "scaleX(-1)" : undefined }}
+              className={cn(
+                "block h-[66px] w-[42px] rounded-2xl bg-white bg-no-repeat shadow-md ring-2 ring-village-gold",
+                walking && "motion-safe:animate-[village-walk_0.45s_steps(3,jump-none)_infinite]",
+              )}
+            />
+          </span>
         </div>
       </div>
-      <p className="text-center text-xs text-muted-foreground">건물 이름을 누르면 안내 친구를 만날 수 있어요. 지도를 옆으로 밀어 볼 수도 있어요.</p>
+
+      <div className="pointer-events-none absolute top-2 left-2 flex max-w-[78%] min-w-40 flex-col gap-1 rounded-2xl bg-white/90 px-3 py-2 md:min-h-[34%] md:min-w-[22%] shadow-md ring-2 ring-village-gold/80 md:top-3 md:left-3">
+        <span className="w-fit rounded-full bg-village-plum px-2 py-0.5 text-[10px] font-semibold text-white">{badge}</span>
+        <h1 className="font-heading text-base font-semibold tracking-tight text-balance text-neutral-900 md:text-xl">{title}</h1>
+        <p className="text-[11px] text-neutral-600 max-sm:hidden">건물을 눌러 카드를 모아 보세요</p>
+      </div>
+
+      <div className="absolute inset-x-2 bottom-2 flex items-center gap-2 rounded-2xl bg-white/90 p-1.5 pr-3 shadow-md ring-2 ring-village-gold/80 md:inset-x-auto md:right-3 md:bottom-3 md:max-w-sm">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={SOMI.src} alt={SOMI.alt} draggable={false} className="size-9 shrink-0" />
+        <p aria-live="polite" className="text-xs/snug text-neutral-800">
+          <span className="mr-1 font-semibold">{SOMI.name}</span>
+          {somiLine}
+        </p>
+      </div>
     </div>
   );
 }

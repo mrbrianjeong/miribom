@@ -187,6 +187,15 @@
   }
 }
 /* Village motion. Everything is wrapped in motion-safe: utilities so reduced motion gets static art. */
+@keyframes village-walk {
+  from {
+    background-position: 0% 0;
+  }
+  to {
+    background-position: 100% 0;
+  }
+}
+
 @keyframes village-bob {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-4px); }

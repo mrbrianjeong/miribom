@@ -10,8 +10,9 @@ import { SaveStatusNotice } from "../fortune/fortune-result-view";
 import { HistoryList } from "../fortune/history-list";
 import type { FortuneHistoryItem, FortuneResult, SaveStatus } from "../fortune/types";
 import { FortuneCard } from "./fortune-card";
+import { GuideFace, GuidePose } from "./guide-art";
 import { buildCard } from "./village-cards";
-import { type Building, type CardId, ROOM_ART, TAROT_ART, TAROT_BASE } from "./village-data";
+import { type Building, type CardId, CARD_TAROT, MAJOR_ARCANA, ROOM_ART, tarotSrc } from "./village-data";
 
 export type VillageAccess = "guest" | "needs-input" | "ready";
 
@@ -83,12 +84,13 @@ export function BuildingRoom({
         <span className="absolute -top-3 left-3 rounded-full bg-village-plum px-2.5 py-0.5 text-xs font-semibold text-white shadow-sm">
           ✿ {building.guide.name}
         </span>
-        <p
-          aria-live="polite"
-          className="rounded-2xl bg-white px-4 pt-4 pb-3 text-sm/relaxed text-neutral-800 ring-2 ring-village-gold/70 motion-safe:animate-[village-pop_0.25s_ease-out]"
-        >
-          {guideLine(building, access, allDone, name, missingToUnlock)}
-        </p>
+        <div className="flex items-center gap-3 rounded-2xl bg-white px-3 pt-4 pb-3 ring-2 ring-village-gold/70 motion-safe:animate-[village-pop_0.25s_ease-out]">
+          <GuideFace guide={building.guide} index={allDone ? 3 : open ? 1 : 0} className="size-11" />
+          <p aria-live="polite" className="min-w-0 flex-1 text-sm/relaxed text-neutral-800">
+            {guideLine(building, access, allDone, name, missingToUnlock)}
+          </p>
+          {allDone && <GuidePose guide={building.guide} index={2} className="h-14 max-sm:hidden" />}
+        </div>
       </div>
 
       {!open && access !== "ready" && (
@@ -119,7 +121,7 @@ export function BuildingRoom({
                     onCollect={() => onCollect(card)}
                     front={content.front}
                     back={content.back}
-                    art={{ src: `${TAROT_BASE}/${TAROT_ART[card].file}.webp`, alt: `${content.title} 타로 카드, ${TAROT_ART[card].name}` }}
+                    art={{ src: tarotSrc(CARD_TAROT[card]), alt: `${content.title} 카드의 타로 그림, ${MAJOR_ARCANA[CARD_TAROT[card]].ko}` }}
                   />
                 </li>
               );
