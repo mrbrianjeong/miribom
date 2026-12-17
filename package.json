@@ -40,6 +40,7 @@
     "eslint": "^10.14.0",
     "eslint-config-next": "16.4.5",
     "jsdom": "^31.0.0",
+    "lunar-javascript": "^1.7.9",
     "supabase": "3.6.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
