@@ -32,8 +32,8 @@ type FortuneResultViewProps = {
   saveRetryHref?: string;
   /** When set, "다시 입력" calls this instead of linking (result shown in place on the input page). */
   onRestart?: () => void;
-  /** When set, a "마을로 돌아가기" button returns to the village map. */
-  onBack?: () => void;
+  /** When set, a "운명 여정 시작" link opens the journey map. */
+  journeyHref?: string;
   /** Premium reading card, shown as the last page. */
   premiumSlot?: React.ReactNode;
   /** Page key or tab key to open first, e.g. "premium". */
@@ -45,7 +45,7 @@ export function FortuneResultView({
   inputHref = "/fortune",
   saveRetryHref,
   onRestart,
-  onBack,
+  journeyHref,
   premiumSlot,
   initialPage,
 }: FortuneResultViewProps) {
@@ -62,7 +62,7 @@ export function FortuneResultView({
           inputHref={inputHref}
           saveRetryHref={saveRetryHref}
           onRestart={onRestart}
-          onBack={onBack}
+          journeyHref={journeyHref}
           premiumSlot={premiumSlot}
           initialPage={initialPage}
         />
@@ -87,12 +87,12 @@ function ResultHeader({
   result,
   inputHref,
   onRestart,
-  onBack,
+  journeyHref,
 }: {
   result: FortuneResult;
   inputHref: string;
   onRestart?: () => void;
-  onBack?: () => void;
+  journeyHref?: string;
 }) {
   const isSelf = result.subject.type === "self";
   return (
@@ -107,11 +107,11 @@ function ResultHeader({
         <h1 className="truncate font-heading text-lg font-semibold tracking-tight md:text-xl">{result.subject.name}님의 신년 운세</h1>
       </div>
       <div className="flex shrink-0 gap-1.5">
-        {onBack && (
-          <Button variant="outline" size="sm" className="h-10" onClick={onBack}>
+        {journeyHref && (
+          <Link href={journeyHref} className={buttonVariants({ size: "sm" }) + " h-10"}>
             <MapIcon data-icon="inline-start" />
-            마을로
-          </Button>
+            운명 여정 시작
+          </Link>
         )}
         {onRestart ? (
           <Button variant="outline" size="sm" className="h-10" onClick={onRestart}>
@@ -188,7 +188,7 @@ function ReadyState({
   inputHref,
   saveRetryHref,
   onRestart,
-  onBack,
+  journeyHref,
   premiumSlot,
   initialPage,
 }: {
@@ -197,7 +197,7 @@ function ReadyState({
   inputHref: string;
   saveRetryHref?: string;
   onRestart?: () => void;
-  onBack?: () => void;
+  journeyHref?: string;
   premiumSlot?: React.ReactNode;
   initialPage?: string;
 }) {
@@ -329,7 +329,7 @@ function ReadyState({
 
   return (
     <div className="flex min-h-0 w-full max-w-3xl flex-1 flex-col gap-2">
-      <ResultHeader result={result} inputHref={inputHref} onRestart={onRestart} onBack={onBack} />
+      <ResultHeader result={result} inputHref={inputHref} onRestart={onRestart} journeyHref={journeyHref} />
       <div role="tablist" aria-label="결과 목차" className="flex shrink-0 gap-1 overflow-x-auto">
         {tabs.map((tab) => (
           <button
