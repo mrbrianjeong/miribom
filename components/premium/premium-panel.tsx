@@ -11,7 +11,6 @@ import { DEFAULT_CHARACTER_ID, listCharacters } from "@/lib/premium/characters";
 import type { PremiumCredits } from "@/lib/premium/credits";
 import type { PremiumReadingResponse } from "@/lib/premium/service";
 
-import { SPRITE_BASE } from "../village/village-data";
 import { PremiumReadingDialog, type ReadingPhase } from "./premium-reading-dialog";
 
 export type PremiumConfig = {
@@ -94,7 +93,7 @@ export function PremiumPanel({ source, credits, onRemainingChange, request = req
                     className="sr-only"
                   />
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={`${SPRITE_BASE}/${c.sprite}`} alt="" className="size-10" />
+                  <img src={c.image} alt="" className="size-12 rounded-full object-cover object-top" />
                   <span className="font-medium">{c.name}</span>
                 </label>
               ))}

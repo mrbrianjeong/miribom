@@ -44,9 +44,9 @@ describe("PremiumPanel", () => {
     const onRemainingChange = vi.fn();
     render(<PremiumPanel source={source} credits={{ granted: 10, remaining: 7 }} onRemainingChange={onRemainingChange} request={request} />);
 
-    fireEvent.click(screen.getByRole("radio", { name: /올리/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /원이/ }));
     fireEvent.click(screen.getByRole("button", { name: "프리미엄 풀이 듣기" }));
-    expect(request).toHaveBeenCalledWith(source, "olli");
+    expect(request).toHaveBeenCalledWith(source, "woni");
     expect(await screen.findByRole("status")).toHaveTextContent("풀이를 읽을 준비");
 
     resolve(ok);
@@ -54,6 +54,8 @@ describe("PremiumPanel", () => {
     await waitFor(() => expect(within(dialog).getByText("안녕하세요, 지금부터 읽어 드릴게요.")).toBeInTheDocument());
     expect(onRemainingChange).toHaveBeenCalledWith(6);
     expect(within(dialog).getByText("남은 횟수 6회")).toBeInTheDocument();
+    expect(within(dialog).getByText("AI가 만든 가상 낭독이에요")).toBeInTheDocument();
+    expect(within(dialog).getByText("실제 인물의 말이 아니에요.")).toBeInTheDocument();
 
     fireEvent.click(within(dialog).getByRole("button", { name: /다음/ }));
     expect(within(dialog).getByText("올해는 천천히 가요, 괜찮아요.")).toBeInTheDocument();

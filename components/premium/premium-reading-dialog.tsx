@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AlertCircleIcon, ChevronLeftIcon, ChevronRightIcon, ClockIcon, ListIcon, MessageSquareIcon } from "lucide-react";
+import { AlertCircleIcon, BotIcon, ChevronLeftIcon, ChevronRightIcon, ClockIcon, ListIcon, MessageSquareIcon } from "lucide-react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -10,9 +10,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { SECTION_LABEL, type SectionId } from "@/lib/premium/facts";
 import type { PremiumReadingResponse } from "@/lib/premium/service";
 
-import { SPRITE_BASE } from "../village/village-data";
-
-export type CharacterView = { id: string; name: string; sprite: string; spriteAlt: string };
+export type CharacterView = { id: string; name: string; image: string; imageAlt: string };
 
 export type ReadingPhase =
   | { kind: "loading" }
@@ -42,7 +40,7 @@ export function PremiumReadingDialog({ phase, character, onClose, onRetry }: Pro
       <DialogContent className="max-h-[88dvh] overflow-y-auto max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:max-w-full max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-b-none sm:max-w-xl">
         <DialogHeader className="flex-row items-center gap-3 pr-8">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`${SPRITE_BASE}/${character.sprite}`} alt={character.spriteAlt} className="size-14 shrink-0" />
+          <img src={character.image} alt={character.imageAlt} className="size-14 shrink-0 rounded-full object-cover object-top" />
           <div className="flex min-w-0 flex-col gap-0.5">
             <DialogTitle className="text-base">{character.name}의 프리미엄 풀이</DialogTitle>
             <DialogDescription>2027년 신년 운세 · 재미로 보는 운세</DialogDescription>
@@ -58,9 +56,22 @@ export function PremiumReadingDialog({ phase, character, onClose, onRetry }: Pro
 
         {phase?.kind === "failed" && <FailedState response={phase.response} onRetry={onRetry} onClose={onClose} />}
 
+        {phase?.kind === "done" && <AiNotice />}
+
         {phase?.kind === "done" && <ReadingBody response={phase.response} character={character} />}
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Shown at the top of every reading: the voice is a fictional character, not a real person. */
+function AiNotice() {
+  return (
+    <Alert className="border-primary/40 bg-primary/5">
+      <BotIcon />
+      <AlertTitle>AI가 만든 가상 낭독이에요</AlertTitle>
+      <AlertDescription>실제 인물의 말이 아니에요.</AlertDescription>
+    </Alert>
   );
 }
 
