@@ -94,7 +94,7 @@ describe("PremiumPanel", () => {
     render(<PremiumPanel source={source} credits={{ granted: 10, remaining: 7 }} onRemainingChange={() => undefined} request={request} />);
     fireEvent.click(screen.getByRole("button", { name: "프리미엄 풀이 듣기" }));
     const dialog = await screen.findByRole("dialog");
-    expect(await within(dialog).findByText(/아직 읽어 드릴 풀이가 준비되지 않았어요/)).toBeInTheDocument();
+    expect(await within(dialog).findByText(/읽어 드릴 풀이 문장이 아직 없어요/)).toBeInTheDocument();
     expect(within(dialog).getByText("횟수는 쓰지 않았어요")).toBeInTheDocument();
     expect(within(dialog).queryByRole("button", { name: "다시 시도" })).not.toBeInTheDocument();
   });

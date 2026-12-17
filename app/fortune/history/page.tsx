@@ -30,7 +30,7 @@ export default async function FortuneHistoryPage() {
             새 운세 보기
           </Link>
         </div>
-        <HistoryList items={items} hrefFor={() => '/fortune/result'} />
+        <HistoryList items={items} hrefFor={() => '/fortune/result'} canDelete />
       </div>
     </main>
   )

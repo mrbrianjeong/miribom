@@ -39,7 +39,7 @@ const STATE_COPY: Record<string, { say: (name: string) => string; note: string; 
     tone: "calm",
   },
   "no-content": {
-    say: () => "아직 읽어 드릴 풀이가 준비되지 않았어요. 검수를 마친 풀이 문장이 생기면 그때 낭독해 드릴게요.",
+    say: () => "읽어 드릴 풀이 문장이 아직 없어요. 무료 풀이에 문장이 생기면 그때 낭독해 드릴게요.",
     note: "횟수는 쓰지 않았어요",
     retry: false,
     tone: "calm",
