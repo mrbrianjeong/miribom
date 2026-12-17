@@ -28,7 +28,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
-import { BIRTH_REGIONS, type FortuneInput } from "./types";
+import { BIRTH_REGIONS, type FortuneInput, type FortuneResultState } from "./types";
 import {
   type CalendarChecks,
   type FortuneInputDraft,
@@ -38,8 +38,14 @@ import {
   validateFortuneInput,
 } from "./validate-input";
 
-/** Returned by the submit action when it cannot proceed. Success should redirect. */
-export type FortuneSubmitResult = { error: string } | void;
+/**
+ * Returned by the submit action: an error, a result to show in place
+ * (acquaintance, or self when saving failed), or nothing when it redirected.
+ */
+export type FortuneSubmitResult =
+  | { error: string }
+  | { state: Extract<FortuneResultState, { status: "ready" }> }
+  | void;
 
 type FortuneInputFormProps = {
   /** Today's date (YYYY-MM-DD, KST) from the server, used as the upper bound. */
@@ -50,6 +56,8 @@ type FortuneInputFormProps = {
   calendarChecks?: CalendarChecks;
   /** Prefill, e.g. the signed-in user's saved self input. */
   defaultValues?: Partial<FortuneInputDraft>;
+  /** Called when the action returns a result to show in place. */
+  onResult?: (state: Extract<FortuneResultState, { status: "ready" }>) => void;
 };
 
 const EMPTY_DRAFT: FortuneInputDraft = {
@@ -69,7 +77,7 @@ const REGION_ITEMS = [
   ...BIRTH_REGIONS.map((region) => ({ label: region, value: region })),
 ];
 
-export function FortuneInputForm({ today, onSubmit, calendarChecks, defaultValues }: FortuneInputFormProps) {
+export function FortuneInputForm({ today, onSubmit, calendarChecks, defaultValues, onResult }: FortuneInputFormProps) {
   const [draft, setDraft] = useState<FortuneInputDraft>({ ...EMPTY_DRAFT, ...defaultValues });
   const [errors, setErrors] = useState<FortuneInputErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -91,7 +99,9 @@ export function FortuneInputForm({ today, onSubmit, calendarChecks, defaultValue
     setErrors({});
     startTransition(async () => {
       const response = await onSubmit(result.input);
-      if (response?.error) setSubmitError(response.error);
+      if (!response) return;
+      if ("error" in response) setSubmitError(response.error);
+      else onResult?.(response.state);
     });
   }
 
