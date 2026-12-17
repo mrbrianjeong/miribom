@@ -43,3 +43,21 @@ export function newSeed(): number {
 export function buzz(ms: number) {
   if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") navigator.vibrate(ms);
 }
+
+/**
+ * 미션 끝맺음: 결과를 잠깐 보여 준 뒤 성공/실패를 한 번만 알린다.
+ * 실패 뒤의 재시작은 셸이 미션을 다시 띄워서 처리한다.
+ */
+export function useFinish(onSuccess: () => void, onFail: () => void, reducedMotion: boolean) {
+  const later = useLater();
+  const done = useRef(false);
+  const cb = useRef({ onSuccess, onFail });
+  useEffect(() => {
+    cb.current = { onSuccess, onFail };
+  });
+  return (kind: "success" | "fail", ms = 1200) => {
+    if (done.current) return;
+    done.current = true;
+    later(reducedMotion ? Math.min(ms, 450) : ms, () => (kind === "success" ? cb.current.onSuccess() : cb.current.onFail()));
+  };
+}

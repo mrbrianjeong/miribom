@@ -16,8 +16,8 @@ export const ROOF_SPOTS: readonly RoofSpot[] = [
   { id: "vane", label: "바람개비", x: 0.86, y: 0.22 },
 ];
 
-export const HINT_AFTER = 20;
-export const GLIMMER_AFTER = 40;
+export const HINT_AFTER = 12;
+export const GLIMMER_AFTER = 30;
 
 export type RoofState = {
   hidden: Record<string, Descent>;
@@ -51,7 +51,7 @@ export function inspectSpot(s: RoofState, id: string): RoofState {
   };
 }
 
-/** 0: 힌트 없음, 1: 솜이가 가까운 곳을 가리킴(20초), 2: 도구가 숨은 곳이 모두 반짝임(40초). */
+/** 0: 힌트 없음, 1: 솜이가 가까운 곳을 가리킴(12초), 2: 도구가 숨은 곳이 모두 반짝임(30초). */
 export function hintLevel(elapsedSeconds: number): 0 | 1 | 2 {
   if (elapsedSeconds >= GLIMMER_AFTER) return 2;
   if (elapsedSeconds >= HINT_AFTER) return 1;

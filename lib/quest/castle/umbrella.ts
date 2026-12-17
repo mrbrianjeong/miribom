@@ -65,7 +65,7 @@ export function activeZone(cfg: UmbrellaCfg, y: number, x: number): UZone | null
   return null;
 }
 
-export function stepUmbrella(s: UmbrellaState, input: { open: boolean; dir: -1 | 0 | 1 }, dt: number, cfg: UmbrellaCfg): UmbrellaState {
+export function stepUmbrella(s: UmbrellaState, input: { open: boolean; dir: number }, dt: number, cfg: UmbrellaCfg): UmbrellaState {
   if (s.status !== "playing") return s;
   const t = s.t + dt;
   const open = input.open || (cfg.autoBrake && s.y > 0.9);

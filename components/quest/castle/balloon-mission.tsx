@@ -14,10 +14,9 @@ import {
 } from "@/lib/quest/castle/balloon";
 import { Bird } from "./art";
 import { ClientOnly } from "./client-only";
-import { Frame } from "./frame";
-import { LeftRightPad, Pad } from "./pad";
+import { Frame, SKY_STAGE } from "./frame";
 import { useActions } from "./use-actions";
-import { buzz, newSeed, useFrameLoop, useLater } from "./use-frame-loop";
+import { buzz, newSeed, useFinish, useFrameLoop } from "./use-frame-loop";
 
 const W = 360;
 const H = 420;
@@ -28,48 +27,32 @@ const PX_PER_SEC = 120;
 const altY = (a: number) => GROUND - a * (GROUND - SKY);
 
 /** T3 풍선 하강: 바람을 불어 높이를 지키며 지붕, 새, 굴뚝을 피해 광장에 내려간다. */
-function BalloonMission({ difficulty, failures, reducedMotion, onSuccess, onFail }: MissionProps) {
-  const makeCfg = (f: number): BalloonCfg => balloonConfig(mulberry32(newSeed()), f, difficulty, reducedMotion);
-  const [firstCfg] = useState(() => makeCfg(failures));
-  const cfgRef = useRef(firstCfg);
-  const [cfg, setCfg] = useState(firstCfg);
+function BalloonMission({ input, difficulty, failures, reducedMotion, onSuccess, onFail }: MissionProps) {
+  const [cfg] = useState<BalloonCfg>(() => balloonConfig(mulberry32(newSeed()), failures, difficulty, reducedMotion));
   const [first] = useState(initBalloon);
   const sim = useRef<BalloonState>(first);
   const [view, setView] = useState<BalloonState>(first);
   const ended = useRef(false);
-  const later = useLater();
+  const finish = useFinish(onSuccess, onFail, reducedMotion);
 
-  const { held, press, release } = useActions({
-    onPress: (a) => {
-      if (ended.current || cfgRef.current.holdMode) return;
-      if (a === "act" || a === "up") sim.current = pulseBalloon(sim.current, cfgRef.current);
+  // 연타 틱은 셸이 만든다("누르고 있기" 옵션이면 길게 눌러도 틱이 나온다). 쉬운 모드는 누르고 있는 동안 계속 오른다.
+  const { isDown, tilt: readTilt } = useActions(input, {
+    onMash: () => {
+      if (!ended.current && !cfg.holdMode) sim.current = pulseBalloon(sim.current, cfg);
     },
   });
 
   useFrameLoop((dt) => {
     if (ended.current) return;
-    const h = held.current;
-    const lift = cfgRef.current.holdMode && (h.has("act") || h.has("up"));
-    const dir = h.has("left") && !h.has("right") ? -1 : h.has("right") && !h.has("left") ? 1 : 0;
+    const lift = cfg.holdMode && (isDown("act") || isDown("up"));
     const prev = sim.current;
-    const s = stepBalloon(prev, { lift, dir }, dt, cfgRef.current);
+    const s = stepBalloon(prev, { lift, dir: readTilt() }, dt, cfg);
     sim.current = s;
     setView(s);
     if (s.hits > prev.hits) buzz(70);
     if (s.status === "playing") return;
     ended.current = true;
-    later(reducedMotion ? 500 : 1300, () => {
-      if (s.status === "won") onSuccess();
-      else {
-        onFail();
-        const next = makeCfg(failures + 1);
-        cfgRef.current = next;
-        setCfg(next);
-        sim.current = initBalloon();
-        ended.current = false;
-        setView(sim.current);
-      }
-    });
+    finish(s.status === "won" ? "success" : "fail", 1300);
   });
 
   const arriving = view.t >= cfg.duration;
@@ -84,22 +67,10 @@ function BalloonMission({ difficulty, failures, reducedMotion, onSuccess, onFail
   const tilt = view.sway * 28;
 
   return (
-    <Frame
-      title="풍선 하강"
-      status={status}
-      keys={cfg.holdMode ? "Space(또는 ↑)를 누르고 있으면 올라가요 · ←/→ 균형" : "Space(또는 ↑)를 연타하면 올라가요 · ←/→ 균형"}
-      controls={
-        <>
-          <LeftRightPad press={press} release={release} />
-          <Pad label={cfg.holdMode ? "바람 불기 (누르고 있기)" : "바람 불기 (연타)"} className="flex-[2]" onDown={() => press("act")} onUp={() => release("act")}>
-            🎈 {cfg.holdMode ? "누르면 올라가요" : "연타해서 올라가요"}
-          </Pad>
-        </>
-      }
-    >
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-full w-full" role="img" aria-label="풍선을 타고 지붕과 새를 피해 내려가는 화면">
+    <Frame status={status} stageClass={SKY_STAGE}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-full w-full overflow-visible" role="img" aria-label="풍선을 타고 지붕과 새를 피해 내려가는 화면">
         <rect width={W} height={H} className="fill-sky-100 dark:fill-sky-950" />
-        <rect y={GROUND} width={W} height={H - GROUND} className="fill-muted" />
+        <rect y={GROUND} width={W} height={400} className="fill-muted" />
         {cfg.obstacles
           .filter((o) => !view.resolved.includes(o.id) || o.t - view.t > -0.6)
           .map((o) => {

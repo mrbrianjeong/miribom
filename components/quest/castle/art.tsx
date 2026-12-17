@@ -92,17 +92,17 @@ export function ElementShape({ element, size = 10 }: { element: number; size?: n
 export function Walker({ x = 0, y = 0, phase = 0, amp = 1, armsUp = false, scale = 1 }: { x?: number; y?: number; phase?: number; amp?: number; armsUp?: boolean; scale?: number }) {
   const s = Math.sin(phase) * amp;
   const bob = Math.abs(Math.cos(phase)) * 3 * amp;
-  const deg = (v: number) => `rotate(${v * 38})`;
+  const deg = (v: number, base = 0) => `rotate(${base + v * 55})`;
   return (
     <g transform={`translate(${x} ${y - bob}) scale(${scale})`} strokeLinecap="round" className="stroke-foreground">
       <g transform="translate(0 10)">
-        <line x1="0" y1="0" x2="0" y2="18" strokeWidth="4" transform={deg(s)} />
-        <line x1="0" y1="0" x2="0" y2="18" strokeWidth="4" transform={deg(-s)} />
+        <line x1="0" y1="0" x2="0" y2="18" strokeWidth="4" transform={deg(s, 5)} />
+        <line x1="0" y1="0" x2="0" y2="18" strokeWidth="4" transform={deg(-s, -5)} />
       </g>
       <line x1="0" y1="-20" x2="0" y2="10" strokeWidth="4" />
       <g transform="translate(0 -14)">
-        <line x1="0" y1="0" x2="0" y2="14" strokeWidth="3" transform={armsUp ? "rotate(160)" : deg(-s)} />
-        <line x1="0" y1="0" x2="0" y2="14" strokeWidth="3" transform={armsUp ? "rotate(-160)" : deg(s)} />
+        <line x1="0" y1="0" x2="0" y2="14" strokeWidth="3" transform={armsUp ? "rotate(150)" : deg(-s, -14)} />
+        <line x1="0" y1="0" x2="0" y2="14" strokeWidth="3" transform={armsUp ? "rotate(-150)" : deg(s, 14)} />
       </g>
       <circle cx="0" cy="-30" r="10" strokeWidth="2" className="fill-card stroke-foreground" />
     </g>

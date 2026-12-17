@@ -2,9 +2,13 @@ import { describe, expect, it } from "vitest";
 import { mulberry32 } from "@/lib/game/rng";
 import { balloonConfig, initBalloon, pulseBalloon, stepBalloon } from "./balloon";
 import { booksConfig, concurrentBooks, initBooks, moveCursor, stepBooks } from "./books";
-import { effectiveFails, nearestInDirection } from "./common";
+import { clamp, effectiveFails, nearestInDirection } from "./common";
 import { freezeConfig, initFreeze, stepFreeze } from "./freeze";
 import { buildLadder, ladderLanes, ladderRound, traceLadder } from "./ladder";
+import { initPendulum, pendulumConfig, stepPendulum } from "./pendulum";
+import { initLens, lensConfig, starAt, stepLens } from "./lens";
+import { initSeq, pickSeq, sequenceConfig, stepSeq } from "./sequence";
+import { VAULT_TUMBLERS, arcDistance, initVault, pressVault, stepVault, vaultConfig } from "./vault";
 import { initRhythm, pressRhythm, rhythmConfig, stepRhythm } from "./rhythm";
 import {
   DESCENTS,
@@ -273,12 +277,12 @@ describe("옥상", () => {
     expect(r2.found).toBe(r0.hidden[spot]);
     expect(inspectSpot(r2, Object.keys(r0.hidden)[1]).found).toBe(r0.hidden[spot]);
   });
-  it("20초 뒤 가리키고 40초 뒤 모두 반짝인다", () => {
+  it("12초 뒤 가리키고 30초 뒤 모두 크게 반짝인다", () => {
     expect(hintLevel(0)).toBe(0);
-    expect(hintLevel(19.9)).toBe(0);
-    expect(hintLevel(20)).toBe(1);
-    expect(hintLevel(39.9)).toBe(1);
-    expect(hintLevel(40)).toBe(2);
+    expect(hintLevel(11.9)).toBe(0);
+    expect(hintLevel(12)).toBe(1);
+    expect(hintLevel(29.9)).toBe(1);
+    expect(hintLevel(30)).toBe(2);
   });
   it("가리키는 곳은 아직 안 본 숨은 곳 중 가까운 곳이다", () => {
     let r = initRoof(mulberry32(1));
@@ -432,5 +436,75 @@ describe("T3 풍선", () => {
     let s = initBalloon();
     while (s.status === "playing" && s.t < 60) s = stepBalloon({ ...s, a: 0.1 }, { lift: false, dir: 0 }, 1 / 60, cfg);
     expect(s.status === "lost" || s.balloons < 3).toBe(true);
+  });
+});
+
+describe("보너스 미션", () => {
+  it("M02B: 순서를 그대로 누르면 열리고 계속 틀리면 닫힌다", () => {
+    const cfg = sequenceConfig(0, "normal", false);
+    let s = initSeq(mulberry32(3), cfg);
+    expect(s.seq).toHaveLength(5);
+    s.seq.forEach((v, i) => i > 0 && expect(v).not.toBe(s.seq[i - 1]));
+    for (let i = 0; i < 60 * 10 && s.phase === "show"; i += 1) s = stepSeq(s, 1 / 60, cfg);
+    expect(s.phase).toBe("input");
+    const wrong = (s.seq[0] + 1) % 5;
+    let bad = s;
+    for (let i = 0; i < cfg.lives; i += 1) {
+      for (let k = 0; k < 60 * 10 && bad.phase === "show"; k += 1) bad = stepSeq(bad, 1 / 60, cfg);
+      bad = pickSeq(bad, wrong, cfg);
+    }
+    expect(bad.phase).toBe("lost");
+    for (const v of s.seq) s = pickSeq(s, v, cfg);
+    expect(s.phase).toBe("won");
+  });
+  it("M02B: 실패하면 순서가 짧아지고 쉬운 모드는 느리게 보여 준다", () => {
+    expect(sequenceConfig(2, "normal", false).length).toBe(3);
+    expect(sequenceConfig(0, "easy", false).litSeconds).toBeGreaterThan(sequenceConfig(0, "normal", false).litSeconds);
+  });
+  it("M03B: 바늘이 호 안일 때 누르면 다이얼이 열린다", () => {
+    const rng = mulberry32(2);
+    const cfg = vaultConfig(0, "normal", false);
+    let s = initVault(rng);
+    for (let n = 0; n < VAULT_TUMBLERS; n += 1) {
+      s = { ...s, needle: s.target };
+      s = pressVault(s, rng, cfg);
+    }
+    expect(s.status).toBe("won");
+    expect(s.misses).toBe(0);
+  });
+  it("M03B: 호 밖에서 누르면 목숨이 줄고 모두 쓰면 실패한다", () => {
+    const rng = mulberry32(2);
+    const cfg = vaultConfig(0, "normal", false);
+    let s = initVault(rng);
+    for (let i = 0; i < cfg.lives; i += 1) s = pressVault({ ...s, needle: (s.target + 0.5) % 1 }, rng, cfg);
+    expect(s.status).toBe("lost");
+    expect(arcDistance(0.05, 0.95)).toBeCloseTo(0.1);
+  });
+  it("M03B: 바늘은 한 바퀴를 돈다", () => {
+    const cfg = vaultConfig(0, "normal", false);
+    let s = initVault(mulberry32(1));
+    for (let i = 0; i < 60; i += 1) s = stepVault(s, 1 / 60, cfg);
+    expect(s.needle).toBeCloseTo(cfg.turnsPerSecond, 3);
+  });
+  it("M05B: 균형을 잡으면 버티고 가만히 두면 떨어진다", () => {
+    const cfg = pendulumConfig(0, "normal", false);
+    let held = initPendulum();
+    while (held.status === "playing") held = stepPendulum(held, 1.5 * held.angle + 0.9 * held.omega, 1 / 60, cfg);
+    expect(held.status).toBe("won");
+    let idle = initPendulum();
+    while (idle.status === "playing") idle = stepPendulum(idle, 0, 1 / 60, cfg);
+    expect(idle.status).toBe("lost");
+  });
+  it("M06B: 별을 따라가며 누르고 있으면 초점이 맞고 가만히 있으면 놓친다", () => {
+    const cfg = lensConfig(0, "normal");
+    let s = initLens();
+    while (s.status === "playing") {
+      const star = starAt(s.t, cfg.drift);
+      s = stepLens(s, { dx: clamp((star.x - s.x) * 8, -1, 1), dy: clamp((star.y - s.y) * 8, -1, 1), focusing: true }, 1 / 60, cfg);
+    }
+    expect(s.status).toBe("won");
+    let idle = initLens();
+    while (idle.status === "playing") idle = stepLens(idle, { dx: 0, dy: 0, focusing: false }, 1 / 60, cfg);
+    expect(idle.status).toBe("lost");
   });
 });

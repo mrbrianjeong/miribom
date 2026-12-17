@@ -1,70 +1,32 @@
+import { getMissionMeta } from "@/lib/quest/places";
 import type { MissionDef } from "@/lib/quest/types";
 
-/**
- * 성 6층과 옥상의 미션 정의. 등록은 shell 세션이 `registerMission`으로 연결한다.
- * 보상 타로는 임시 배정이다(registry/destiny가 정하면 그쪽을 따른다).
- */
+type Controls = NonNullable<MissionDef["controls"]>;
+const LR: Controls = ["left", "right"];
+const LRA: Controls = ["left", "right", "act"];
+const ACT: Controls = ["act"];
+const ALL: Controls = ["left", "right", "up", "down", "act"];
+
+/** 정의(id, place, 층, 제목, 한 줄 설명, 카드)는 `lib/quest/places.ts`의 MISSION_CATALOG가 정답이다. 여기서는 불러오는 모듈과 필요한 버튼만 정한다. */
+function def(id: string, controls: Controls, load: MissionDef["load"]): MissionDef {
+  const meta = getMissionMeta(id);
+  if (!meta) throw new Error(`MISSION_CATALOG에 없는 미션: ${id}`);
+  return { ...meta, controls, load };
+}
+
 export const castleMissions: MissionDef[] = [
-  {
-    id: "castle-f1",
-    place: "castle",
-    floor: 1,
-    title: "열쇠 사다리",
-    brief: "정원 담 앞의 사다리 길을 따라 성문 열쇠를 가진 양을 찾아요.",
-    award: "fool",
-    load: () => import("./ladder-mission"),
-  },
-  {
-    id: "castle-f2",
-    place: "castle",
-    floor: 2,
-    title: "오행 책 분류",
-    brief: "떨어지는 두루마리를 목·화·토·금·수 책장에 알맞게 넣어요.",
-    award: "high-priestess",
-    load: () => import("./books-mission"),
-  },
-  {
-    id: "castle-f3",
-    place: "castle",
-    floor: 3,
-    title: "저울 맞추기",
-    brief: "금화를 쌓다가 표시된 구간에서 놓아 금고를 열어요.",
-    award: "emperor",
-    load: () => import("./scale-mission"),
-  },
-  {
-    id: "castle-f4",
-    place: "castle",
-    floor: 4,
-    title: "얼음 춤",
-    brief: "연회장을 걸어 메이에게 가요. 샹들리에가 켜지면 멈춰요.",
-    award: "empress",
-    load: () => import("./freeze-mission"),
-  },
-  {
-    id: "castle-f5",
-    place: "castle",
-    floor: 5,
-    title: "리듬 붓질",
-    brief: "박자에 맞춰 붓질해서 벽화를 완성해요.",
-    award: "magician",
-    load: () => import("./rhythm-mission"),
-  },
-  {
-    id: "castle-f6",
-    place: "castle",
-    floor: 6,
-    title: "별자리 잇기",
-    brief: "천장의 별 12개를 1월부터 12월까지 차례로 이어요.",
-    award: "star",
-    load: () => import("./stars-mission"),
-  },
-  {
-    id: "castle-roof",
-    place: "rooftop",
-    title: "성 꼭대기에서 내려가기",
-    brief: "옥상에 숨은 집라인, 우산, 풍선 중 먼저 찾은 것으로 내려가요.",
-    award: "chariot",
-    load: () => import("./roof-mission"),
-  },
+  def("m01-ladder", LRA, () => import("./ladder-mission")),
+  def("m02-books", LR, () => import("./books-mission")),
+  def("m02b-shelf", LRA, () => import("./shelf-mission")),
+  def("m03-scale", ACT, () => import("./scale-mission")),
+  def("m03b-vault", ACT, () => import("./vault-mission")),
+  def("m04-dance", ACT, () => import("./freeze-mission")),
+  def("m04b-throne", ACT, () => import("./throne-mission")),
+  def("m05-brush", ACT, () => import("./rhythm-mission")),
+  def("m05b-scaffold", LR, () => import("./scaffold-mission")),
+  def("m06-stars", ALL, () => import("./stars-mission")),
+  def("m06b-lens", ALL, () => import("./lens-mission")),
+  def("t1-zipline", LR, () => import("./zipline-mission")),
+  def("t2-umbrella", LRA, () => import("./umbrella-mission")),
+  def("t3-balloon", LRA, () => import("./balloon-mission")),
 ];
