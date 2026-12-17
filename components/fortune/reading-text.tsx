@@ -10,7 +10,7 @@ export function ReadingText({ text, className }: { text: string; className?: str
     return (
       <p className={cn("flex items-center gap-1.5 text-xs text-muted-foreground", className)}>
         <HourglassIcon aria-hidden className="size-3.5 shrink-0" />
-        검수를 마친 뒤에 공개돼요
+        풀이 문장은 검수 후 공개돼요
       </p>
     );
   }

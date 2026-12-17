@@ -55,7 +55,7 @@ export function VillageHud({ collected, total, completed, dayElement, disabled, 
           {collected}/{total}
         </span>
       </Progress>
-      <ul className="grid grid-cols-6 gap-1.5">
+      <ul aria-label="받은 보상 (꾸미기용, 누르는 버튼이 아니에요)" className="grid grid-cols-6 gap-1.5">
         {slots.map((slot) => {
           const earned = completed.has(slot.id);
           const Icon = slot.icon;
@@ -63,11 +63,11 @@ export function VillageHud({ collected, total, completed, dayElement, disabled, 
             <li
               key={slot.id}
               className={cn(
-                "flex flex-col items-center gap-0.5 rounded-xl border p-1 text-center md:flex-row md:justify-center md:gap-2 md:p-1.5",
-                earned ? "border-primary/40 bg-muted" : "border-dashed opacity-50",
+                "flex flex-col items-center gap-0.5 p-1 text-center md:flex-row md:justify-center md:gap-2 md:p-1.5",
+                earned ? "" : "opacity-40",
               )}
             >
-              <span className="flex size-7 shrink-0 items-center justify-center">
+              <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-full", earned ? "bg-village-gold/25" : "bg-muted")}>
                 {slot.gem ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={`${SPRITE_BASE}/${GEM_FILE[slot.gem]}`} alt="" className={cn("h-7 w-auto", !earned && "grayscale")} />
