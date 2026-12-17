@@ -14,6 +14,8 @@ import { CorrectionSection } from "./result/correction-section";
 import { LuckSection } from "./result/luck-section";
 import { MonthlySection } from "./result/monthly-section";
 import { NatalChartSection } from "./result/natal-chart-section";
+import { ResultNav } from "./result/result-nav";
+import { SummaryCard } from "./result/summary-card";
 import { ThemesSection } from "./result/themes-section";
 import { ZodiacSection } from "./result/zodiac-section";
 import type { FortuneResult, FortuneResultState, SaveStatus } from "./types";
@@ -28,14 +30,14 @@ type FortuneResultViewProps = {
 
 export function FortuneResultView({ state, inputHref = "/fortune", saveRetryHref }: FortuneResultViewProps) {
   return (
-    <main className="flex flex-1 justify-center px-4 py-8 md:py-12">
+    <main className="flex flex-1 flex-col items-center px-4 pb-8 pt-4 md:px-6 md:py-12">
       <div className="flex w-full max-w-3xl flex-col gap-4">
         {state.status === "calculating" && <CalculatingState />}
         {state.status === "calc-failed" && <CalcFailedState reason={state.reason} inputHref={inputHref} />}
-        {state.status === "ready" && (
-          <ReadyState result={state.result} save={state.save} inputHref={inputHref} saveRetryHref={saveRetryHref} />
-        )}
       </div>
+      {state.status === "ready" && (
+        <ReadyState result={state.result} save={state.save} inputHref={inputHref} saveRetryHref={saveRetryHref} />
+      )}
     </main>
   );
 }
@@ -112,19 +114,24 @@ function ReadyState({
 }) {
   const currentLuck = result.luck.currentIndex === null ? null : result.luck.pillars[result.luck.currentIndex];
   return (
-    <>
-      <ResultHeader result={result} inputHref={inputHref} />
-      <EntertainmentNotice />
-      <SaveStatusNotice save={save} saveRetryHref={saveRetryHref} />
-      {/* Order on every width: 원국 → (보정·대운) → 세운 → 테마 → 월운 → 띠 */}
-      <NatalChartSection natal={result.natal} />
-      <CorrectionSection correction={result.correction} />
-      <LuckSection luck={result.luck} year={result.annual.year} />
-      <AnnualSection annual={result.annual} currentLuck={currentLuck} />
-      <ThemesSection themes={result.themes} />
-      <MonthlySection months={result.months} />
-      <ZodiacSection zodiac={result.zodiac} year={result.annual.year} />
-    </>
+    // Phone: one column with a sticky chip menu. PC: side menu + content column.
+    <div className="flex w-full max-w-4xl flex-col gap-4 md:grid md:grid-cols-[8rem_minmax(0,1fr)] md:gap-8">
+      <ResultNav />
+      <div className="flex min-w-0 flex-col gap-4">
+        <ResultHeader result={result} inputHref={inputHref} />
+        <SummaryCard result={result} />
+        <EntertainmentNotice />
+        <SaveStatusNotice save={save} saveRetryHref={saveRetryHref} />
+        {/* Order on every width: 원국 → (보정·대운) → 세운 → 테마 → 월운 → 띠 */}
+        <NatalChartSection natal={result.natal} />
+        <CorrectionSection correction={result.correction} />
+        <LuckSection luck={result.luck} year={result.annual.year} />
+        <AnnualSection annual={result.annual} currentLuck={currentLuck} />
+        <ThemesSection themes={result.themes} />
+        <MonthlySection months={result.months} />
+        <ZodiacSection zodiac={result.zodiac} year={result.annual.year} />
+      </div>
+    </div>
   );
 }
 

@@ -17,9 +17,9 @@ export function MonthlySection({ months }: { months: MonthlyFortune[] }) {
       title="12개월 월운"
       description="달은 절기가 들어오는 시각에 바뀌어요. 그래서 양력 1일과 시작일이 달라요."
     >
-      <ol className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+      <ol className="grid gap-3 sm:grid-cols-2 sm:gap-x-6 sm:gap-y-4">
         {months.map((month) => (
-          <li key={month.startsAt} className="flex flex-col gap-1.5 border-b pb-4 last:border-0 sm:[&:nth-last-child(2)]:border-0">
+          <li key={month.startsAt} className="flex flex-col gap-1.5 rounded-lg border p-3 sm:border-0 sm:border-b sm:rounded-none sm:p-0 sm:pb-4 sm:[&:nth-last-child(-n+2)]:border-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-base font-semibold" lang="zh-Hant">
                 {month.ganZhi}

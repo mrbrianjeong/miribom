@@ -225,3 +225,21 @@ export type FortuneResultState =
   | { status: "calculating" }
   | { status: "calc-failed"; reason: string }
   | { status: "ready"; result: FortuneResult; save: SaveStatus };
+
+// ---------------------------------------------------------------------------
+// History (본인 결과만 저장되므로 기록은 본인 결과로만 구성된다)
+// ---------------------------------------------------------------------------
+
+export type FortuneHistoryItem = {
+  id: string;
+  name: string;
+  /** e.g. "1995.08.17 양력 · 13:20 · 여". 시간 모름이면 "시간 모름". */
+  birthSummary: string;
+  year: number;
+  ganZhi: GanZhi;
+  zodiacAnimal: string;
+  /** One-line headline of the annual reading. */
+  headline: string;
+  /** YYYY-MM-DD the result was viewed or saved. */
+  viewedAt: string;
+};

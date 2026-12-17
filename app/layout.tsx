@@ -22,7 +22,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="ko"
       className={cn("h-full", "antialiased", geistMono.variable, "font-sans")}
     >
-      <body className="min-h-full flex flex-col">
+      <body className="min-h-full flex flex-col pb-14 md:pb-0">
         <SiteHeader />
         {children}
       </body>
