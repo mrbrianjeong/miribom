@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 
+import { QuestSettingsPanel } from '@/components/quest/journey/quest-settings-panel'
 import { SettingsForm } from '@/components/settings-form'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { createClient } from '@/lib/supabase/server'
@@ -30,7 +31,7 @@ export default async function SettingsPage() {
   }
 
   return (
-    <main className="flex min-h-0 flex-1 items-start justify-center overflow-y-auto p-4 md:p-10">
+    <main className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto p-4 md:p-10">
       <Card className="w-full max-w-sm">
         <CardHeader>
           <CardTitle className="text-lg font-medium tracking-normal">Settings</CardTitle>
@@ -38,6 +39,11 @@ export default async function SettingsPage() {
         </CardHeader>
         <CardContent>
           <SettingsForm email={profile.email} displayName={profile.display_name ?? ''} />
+        </CardContent>
+      </Card>
+      <Card className="mt-4 w-full max-w-sm">
+        <CardContent>
+          <QuestSettingsPanel />
         </CardContent>
       </Card>
     </main>
