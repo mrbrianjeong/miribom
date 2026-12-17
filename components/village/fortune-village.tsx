@@ -9,7 +9,8 @@ import { EntertainmentNotice, FortuneResultView } from "../fortune/fortune-resul
 import type { FortuneHistoryItem, FortuneResult, SaveStatus } from "../fortune/types";
 import { BuildingRoom, type VillageAccess } from "./building-room";
 import { VillageHud } from "./village-hud";
-import { VillageScene, type BuildingStatus } from "./village-scene";
+import { type BuildingStatus } from "./village-scene";
+import { VillageStage } from "./village-stage";
 import { ALL_CARDS, BUILDING_BY_ID, BUILDINGS, type BuildingId } from "./village-data";
 import { signatureOf, useCollection } from "./village-progress";
 
@@ -125,7 +126,8 @@ export function FortuneVillage({
           disabled={!ready}
         />
 
-        <VillageScene
+        <VillageStage
+          room={selected}
           status={status}
           somiLine={somiLineFor(access, collectedCount, total, name)}
           hint={hint}
