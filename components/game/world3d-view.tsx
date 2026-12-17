@@ -246,6 +246,7 @@ export function World3DView({ visited, onEnter }: Props) {
   const labelRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const arrowRef = useRef<HTMLDivElement>(null);
   const goalRef = useRef<HTMLSpanElement>(null);
+  const miniRef = useRef<HTMLCanvasElement>(null);
   const stick = useRef({ x: 0, y: 0 });
   const jumpQueued = useRef(false);
   const enterRef = useRef<() => void>(() => {});
@@ -426,6 +427,104 @@ export function World3DView({ visited, onEnter }: Props) {
       return ring;
     });
 
+    // Guides wait at each gate: library woni, market liv, garden may, observatory minami, palace zena.
+    const GUIDE_FILE: Record<string, string> = { library: "woni", market: "liv", garden: "may", observatory: "minami", palace: "zena" };
+    // The portraits have a flat backdrop, so each one is cropped into a round badge.
+    const roundTex = (() => {
+      const c = document.createElement("canvas");
+      c.width = 32;
+      c.height = 32;
+      const x = c.getContext("2d");
+      if (x) {
+        const g = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+        g.addColorStop(0, "rgba(255,255,255,1)");
+        g.addColorStop(1, "rgba(255,255,255,0)");
+        x.fillStyle = g;
+        x.fillRect(0, 0, 32, 32);
+      }
+      return new THREE.CanvasTexture(c);
+    })();
+    const guideSprites: THREE.Sprite[] = CASTLES.map((c) => {
+      const g = gateOf(c);
+      const canvas = document.createElement("canvas");
+      canvas.width = 192;
+      canvas.height = 192;
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const img = new Image();
+      img.onload = () => {
+        const x = canvas.getContext("2d");
+        if (!x) return;
+        x.clearRect(0, 0, 192, 192);
+        x.save();
+        x.beginPath();
+        x.arc(96, 96, 88, 0, Math.PI * 2);
+        x.clip();
+        x.fillStyle = "#fff4dc";
+        x.fillRect(0, 0, 192, 192);
+        const w = 192;
+        const h = (img.height / img.width) * w;
+        x.drawImage(img, 0, 4, w, h);
+        x.restore();
+        x.lineWidth = 8;
+        x.strokeStyle = "#e0b04a";
+        x.beginPath();
+        x.arc(96, 96, 88, 0, Math.PI * 2);
+        x.stroke();
+        tex.needsUpdate = true;
+      };
+      img.src = `/game/guides/${GUIDE_FILE[c.id]}.webp`;
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
+      sp.scale.set(3.2, 3.2, 1);
+      sp.center.set(0.5, 0);
+      sp.position.set(g.x + 4.4, groundHeight(g.x + 4.4, g.z + 1) + 1.4, g.z + 1);
+      scene.add(sp);
+      return sp;
+    });
+
+    // Dust puffs when walking, jumping and landing.
+    const DUST = 40;
+    const dustPos = new Float32Array(DUST * 3).fill(-999);
+    const dustLife = new Float32Array(DUST);
+    const dustVel = new Float32Array(DUST * 3);
+    const dustGeo = new THREE.BufferGeometry();
+    dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
+    const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0xf5ead2, size: 0.9, map: roundTex, alphaTest: 0.05, transparent: true, opacity: 0.8, depthWrite: false }));
+    dust.frustumCulled = false;
+    scene.add(dust);
+    let dustNext = 0;
+    const puff = (x: number, y: number, z: number, n: number) => {
+      for (let i = 0; i < n; i += 1) {
+        const k = dustNext++ % DUST;
+        dustPos.set([x + (Math.random() - 0.5) * 0.6, y + 0.15, z + (Math.random() - 0.5) * 0.6], k * 3);
+        dustVel.set([(Math.random() - 0.5) * 1.6, 0.6 + Math.random() * 0.8, (Math.random() - 0.5) * 1.6], k * 3);
+        dustLife[k] = 0.55;
+      }
+    };
+
+    // Minimap: land and water sampled once, castles and the sheep drawn on top.
+    const MM = 112;
+    const mmBg = document.createElement("canvas");
+    mmBg.width = MM;
+    mmBg.height = MM;
+    {
+      const bctx = mmBg.getContext("2d");
+      if (bctx) {
+        for (let py = 0; py < MM; py += 1) {
+          for (let px = 0; px < MM; px += 1) {
+            const wx = (px / MM - 0.5) * (WORLD_HALF * 2);
+            const wz = (py / MM - 0.5) * (WORLD_HALF * 2);
+            const h = groundHeight(wx, wz);
+            bctx.fillStyle = h < WATER_LEVEL ? "#5ab8ee" : pathDistance(wx, wz) < 2.4 ? "#ead9b3" : h > 7 ? "#a9b5a0" : "#8fd183";
+            bctx.fillRect(px, py, 1, 1);
+          }
+        }
+      }
+    }
+    const mmCanvas = miniRef.current;
+    const mmCtx = mmCanvas?.getContext("2d") ?? null;
+    let mmClock = 0;
+
     const sheep = buildSheep();
     scene.add(sheep.group);
 
@@ -435,7 +534,7 @@ export function World3DView({ visited, onEnter }: Props) {
     // Face the nearest castle at the start.
     let yaw = 0;
     let pitch = 0.32;
-    const dist = 11;
+    let dist = 11;
     const keys = new Set<string>();
     let dragId: number | null = null;
     let lastX = 0;
@@ -471,6 +570,11 @@ export function World3DView({ visited, onEnter }: Props) {
     const up = (e: PointerEvent) => {
       if (dragId === e.pointerId) dragId = null;
     };
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault();
+      dist = Math.min(22, Math.max(5, dist + e.deltaY * 0.01));
+    };
+    el.addEventListener("wheel", wheel, { passive: false });
     el.addEventListener("pointerdown", down);
     el.addEventListener("pointermove", move);
     el.addEventListener("pointerup", up);
@@ -502,6 +606,8 @@ export function World3DView({ visited, onEnter }: Props) {
     let last = performance.now();
     let t = 0;
     let splashUntil = 0;
+    let stepClock = 0;
+    let wasGrounded = true;
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
       const dt = Math.min(0.05, (now - last) / 1000);
@@ -619,6 +725,60 @@ export function World3DView({ visited, onEnter }: Props) {
         setNear(gateCastle);
       }
 
+      // Dust, guides, minimap.
+      if (walker.grounded && walker.moving) {
+        stepClock += dt;
+        if (stepClock > 0.14) {
+          stepClock = 0;
+          puff(walker.x, walker.y, walker.z, 1);
+        }
+      }
+      if (!wasGrounded && walker.grounded) puff(walker.x, walker.y, walker.z, 8);
+      if (wasGrounded && !walker.grounded) puff(walker.x, walker.y, walker.z, 5);
+      wasGrounded = walker.grounded;
+      for (let i = 0; i < DUST; i += 1) {
+        if (dustLife[i] > 0) {
+          dustLife[i] -= dt;
+          dustPos[i * 3] += dustVel[i * 3] * dt;
+          dustPos[i * 3 + 1] += dustVel[i * 3 + 1] * dt;
+          dustPos[i * 3 + 2] += dustVel[i * 3 + 2] * dt;
+          if (dustLife[i] <= 0) dustPos[i * 3 + 1] = -999;
+        }
+      }
+      dustGeo.attributes.position.needsUpdate = true;
+      guideSprites.forEach((sp, i) => {
+        sp.position.y = groundHeight(sp.position.x, sp.position.z) + 1.4 + Math.abs(Math.sin(t * 2 + i)) * 0.25;
+      });
+      mmClock += dt;
+      if (mmCtx && mmClock > 0.1) {
+        mmClock = 0;
+        mmCtx.clearRect(0, 0, MM, MM);
+        mmCtx.drawImage(mmBg, 0, 0);
+        const toMm = (v: number) => (v / (WORLD_HALF * 2) + 0.5) * MM;
+        CASTLES.forEach((c) => {
+          mmCtx.fillStyle = visitedRef.current.has(c.id) ? "#2fa84f" : "#f2b84b";
+          mmCtx.strokeStyle = "#fff";
+          mmCtx.lineWidth = 1.5;
+          mmCtx.beginPath();
+          mmCtx.arc(toMm(c.x), toMm(c.z), 4, 0, Math.PI * 2);
+          mmCtx.fill();
+          mmCtx.stroke();
+        });
+        mmCtx.save();
+        mmCtx.translate(toMm(walker.x), toMm(walker.z));
+        mmCtx.rotate(-sheep.group.rotation.y + Math.PI);
+        mmCtx.fillStyle = "#c8003a";
+        mmCtx.strokeStyle = "#fff";
+        mmCtx.beginPath();
+        mmCtx.moveTo(0, -6);
+        mmCtx.lineTo(4.5, 5);
+        mmCtx.lineTo(-4.5, 5);
+        mmCtx.closePath();
+        mmCtx.fill();
+        mmCtx.stroke();
+        mmCtx.restore();
+      }
+
       renderer.render(scene, camera);
     };
     raf = requestAnimationFrame(frame);
@@ -626,6 +786,7 @@ export function World3DView({ visited, onEnter }: Props) {
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
+      el.removeEventListener("wheel", wheel);
       el.removeEventListener("pointerdown", down);
       el.removeEventListener("pointermove", move);
       el.removeEventListener("pointerup", up);
@@ -697,6 +858,8 @@ export function World3DView({ visited, onEnter }: Props) {
         </div>
         {hudNote && <div className="rounded-full bg-sky-600/90 px-3 py-1 text-xs font-semibold text-white shadow">{hudNote}</div>}
       </div>
+
+      <canvas ref={miniRef} width={112} height={112} aria-hidden className="pointer-events-none absolute top-14 right-3 size-24 rounded-xl ring-2 ring-white/80 md:size-28" />
 
       <div className="pointer-events-none absolute bottom-2 left-3 hidden rounded-full bg-black/35 px-3 py-1 text-[11px] text-white md:block">
         WASD·방향키 걷기 · Space 점프 · 마우스 끌기 둘러보기
