@@ -3,12 +3,10 @@
 import { useState } from "react";
 import { GiftIcon, RotateCcwIcon } from "lucide-react";
 
-import { DiceGame } from "../game/dice-game";
-import { LadderGame } from "../game/ladder-game";
-import { RedLightGame } from "../game/redlight-game";
-import { RopeGame } from "../game/rope-game";
-import { RpsGame } from "../game/rps-game";
-import { RunGame } from "../game/run-game";
+import { CatchGame } from "../game/catch-game";
+import { FlappyGame } from "../game/flappy-game";
+import { StackGame } from "../game/stack-game";
+import { WhackGame } from "../game/whack-game";
 import { GAMES, type GameId, type GameProps } from "../game/types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,18 +21,14 @@ import { type Building, type CardId, CARD_TAROT, GAME_OF_CARD, MAJOR_ARCANA, tar
 
 function GameSwitch({ id, ...props }: GameProps & { id: GameId }) {
   switch (id) {
-    case "rps":
-      return <RpsGame {...props} />;
-    case "dice":
-      return <DiceGame {...props} />;
-    case "ladder":
-      return <LadderGame {...props} />;
-    case "run":
-      return <RunGame {...props} />;
-    case "rope":
-      return <RopeGame {...props} />;
-    case "redlight":
-      return <RedLightGame {...props} />;
+    case "flappy":
+      return <FlappyGame {...props} />;
+    case "catch":
+      return <CatchGame {...props} />;
+    case "whack":
+      return <WhackGame {...props} />;
+    case "stack":
+      return <StackGame {...props} />;
   }
 }
 
@@ -102,7 +96,7 @@ export function CardGame({ card, building, result, collected, onCollect }: CardG
           <>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/game/tarot/back.webp" alt="" className="h-36 w-auto rounded-md shadow-md motion-safe:animate-[village-bob_2.4s_ease-in-out_infinite]" />
-            <p className="max-w-xs text-center text-sm/relaxed break-keep">{game.how}</p>
+            <p className="max-w-xs text-center text-sm/relaxed break-keep">{game.goal} {game.controls}</p>
             <Button size="lg" className="h-12 w-44 text-base" onClick={() => setPhase("play")}>
               {game.emoji} 게임 시작
             </Button>

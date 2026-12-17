@@ -5,21 +5,51 @@ export type GameProps = {
   onFinish: (won: boolean) => void;
 };
 
-export type GameId = "rps" | "dice" | "ladder" | "run" | "rope" | "redlight";
+export type GameId = "flappy" | "catch" | "whack" | "stack";
 
 export type GameInfo = {
   id: GameId;
   name: string;
   emoji: string;
-  /** One line shown before starting. Mentions how to play with mouse, touch and keyboard. */
-  how: string;
+  /** Goal in one line. */
+  goal: string;
+  /** How to control it with every input. */
+  controls: string;
+  /** Preferred play-field shape (width / height) on a wide window. A phone always gets the whole screen. */
+  aspect: number;
 };
 
 export const GAMES: Record<GameId, GameInfo> = {
-  rps: { id: "rps", name: "가위바위보", emoji: "✌️", how: "솜이와 겨뤄요. 두 판을 먼저 이기면 카드를 받아요. 비기면 다시 해요." },
-  dice: { id: "dice", name: "주사위 던지기", emoji: "🎲", how: "주사위 두 개를 굴려서 눈의 합이 목표 이상이면 성공이에요." },
-  ladder: { id: "ladder", name: "사다리 타기", emoji: "🪜", how: "출발할 줄을 골라요. 사다리를 타고 내려가 카드 칸에 닿으면 성공이에요." },
-  run: { id: "run", name: "달리기", emoji: "🏃", how: "6초 안에 버튼을 눌러서(클릭, 터치, Space) 결승선까지 달려요." },
-  rope: { id: "rope", name: "줄넘기", emoji: "➰", how: "줄이 바닥에 닿기 직전에 점프! 누르거나 터치하거나 Space를 눌러요. 세 번 넘으면 성공이에요." },
-  redlight: { id: "redlight", name: "무궁화 꽃이 피었습니다", emoji: "🚦", how: "버튼을 누르고 있는 동안 달려요. 빨간불이 켜지면 바로 손을 떼요(Space도 같아요)." },
+  flappy: {
+    id: "flappy",
+    name: "벚꽃길 날기",
+    emoji: "🐑",
+    goal: "솜이가 벚나무 사이 틈을 지나가요. 정해진 개수를 지나면 카드를 받아요.",
+    controls: "화면 누르기, 클릭, Space로 날갯짓해요.",
+    aspect: 3 / 4,
+  },
+  catch: {
+    id: "catch",
+    name: "별 받기",
+    emoji: "✨",
+    goal: "떨어지는 보석을 바구니로 받아요. 먹구름을 세 번 받으면 끝나요.",
+    controls: "손가락이나 마우스로 끌거나, 방향키(←→)로 움직여요.",
+    aspect: 3 / 4,
+  },
+  whack: {
+    id: "whack",
+    name: "솜이 잡기",
+    emoji: "🔨",
+    goal: "구멍에서 튀어나오는 솜이를 25초 안에 정해진 수만큼 눌러요. 먹구름은 누르면 안 돼요.",
+    controls: "누르거나 클릭해요. 키보드는 숫자패드 모양의 1~9키(7·8·9가 윗줄)나 Tab과 Enter예요.",
+    aspect: 1,
+  },
+  stack: {
+    id: "stack",
+    name: "탑 쌓기",
+    emoji: "🧱",
+    goal: "움직이는 블록을 타이밍 맞춰 멈춰서 탑을 쌓아요. 정해진 층까지 쌓으면 카드를 받아요.",
+    controls: "화면 누르기, 클릭, Space로 블록을 놓아요.",
+    aspect: 3 / 4,
+  },
 };

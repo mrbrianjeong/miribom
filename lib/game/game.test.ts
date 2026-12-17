@@ -1,146 +1,142 @@
 import { describe, expect, test } from "vitest";
 
-import { diceTarget, diceWins, rollDie } from "./dice";
-import { buildLadder, pickPrizes, prizeCount, traceLadder } from "./ladder";
-import { RPS_LIVES, RPS_NEED, judge, nextRps, opponentHand } from "./rps";
+import { catchTarget, initCatch, stepCatch, BASKET_Y } from "./catch";
+import { PIPE_W, flap, flappyGap, flappyTarget, initFlappy, stepFlappy } from "./flappy";
 import { mulberry32 } from "./rng";
-import { JUMP_MS, jumpClears, nextSweep, ropeNext, ropePeriodMs, ropePhase, ROPE_JUMPS_NEEDED } from "./rope";
-import { RED_GRACE, type RedLightState, startRedLight, stepRedLight } from "./redlight";
-import { runGoal, runProgress, runWins } from "./run";
+import { STACK_W, dropStack, initStack, perfectWindow, stackSpeed, stepStack, stackTarget } from "./stack";
+import { HOLES, WHACK_SECONDS, initWhack, stepWhack, whackHit, whackTarget } from "./whack";
 
-describe("가위바위보", () => {
-  test("가위는 보를, 바위는 가위를, 보는 바위를 이기고 같으면 비긴다", () => {
-    expect(judge("scissors", "paper")).toBe("win");
-    expect(judge("rock", "scissors")).toBe("win");
-    expect(judge("paper", "rock")).toBe("win");
-    expect(judge("paper", "scissors")).toBe("lose");
-    expect(judge("rock", "rock")).toBe("draw");
+const rng = () => mulberry32(5);
+
+describe("벚꽃길 날기", () => {
+  test("가만히 두면 떨어지고, 날갯짓하면 위로 오른다", () => {
+    const r = rng();
+    let s = initFlappy();
+    s = stepFlappy(s, 0.1, 60, 0, r);
+    expect(s.vy).toBeGreaterThan(0);
+    const y0 = s.y;
+    s = stepFlappy(flap(s), 0.1, 60, 0, r);
+    expect(s.y).toBeLessThan(y0);
   });
 
-  test("두 판을 먼저 이기면 성공, 두 판을 먼저 지면 실패, 비기면 이어진다", () => {
-    let s = { wins: 0, losses: 0 };
-    let r = nextRps(s, "draw");
-    expect(r.done).toBeNull();
-    r = nextRps(r, "win");
-    expect(r.done).toBeNull();
-    expect(nextRps(r, "win").done).toBe("win");
-    expect(RPS_NEED).toBe(2);
-    s = { wins: 1, losses: RPS_LIVES - 1 };
-    expect(nextRps(s, "lose").done).toBe("lose");
-  });
-
-  test("상대 손은 0~1 난수로 세 손에 고르게 나뉜다", () => {
-    expect(new Set([0, 0.4, 0.7, 0.999].map(opponentHand)).size).toBe(3);
-  });
-});
-
-describe("주사위", () => {
-  test("주사위 눈은 1~6이다", () => {
-    const rng = mulberry32(7);
-    for (let i = 0; i < 200; i += 1) {
-      const n = rollDie(rng);
-      expect(n).toBeGreaterThanOrEqual(1);
-      expect(n).toBeLessThanOrEqual(6);
-    }
-  });
-
-  test("실패가 쌓이면 목표 합이 내려가지만 5 밑으로는 안 간다", () => {
-    expect(diceTarget(0)).toBe(8);
-    expect(diceTarget(2)).toBe(7);
-    expect(diceTarget(99)).toBe(5);
-    expect(diceWins(4, 4, 0)).toBe(true);
-    expect(diceWins(3, 4, 0)).toBe(false);
-    expect(diceWins(3, 4, 2)).toBe(true);
-  });
-});
-
-describe("사다리", () => {
-  test("어느 줄에서 출발해도 서로 다른 도착점으로 나간다", () => {
-    for (let seed = 1; seed <= 30; seed += 1) {
-      const ladder = buildLadder(4, 8, mulberry32(seed));
-      const ends = [0, 1, 2, 3].map((s) => traceLadder(ladder, s).end);
-      expect(new Set(ends).size).toBe(4);
-    }
-  });
-
-  test("가로줄은 한 줄에서 서로 붙지 않는다", () => {
-    const ladder = buildLadder(5, 10, mulberry32(3));
-    for (const row of ladder.rungs) for (const i of row) expect(row.includes(i + 1)).toBe(false);
-  });
-
-  test("당첨 칸은 줄 수보다 적고, 실패가 쌓이면 늘어난다", () => {
-    expect(prizeCount(4, 0)).toBe(1);
-    expect(prizeCount(4, 4)).toBe(3);
-    expect(prizeCount(4, 40)).toBe(3);
-    expect(pickPrizes(4, 2, mulberry32(1)).size).toBe(2);
-  });
-});
-
-describe("달리기", () => {
-  test("목표 횟수는 실패마다 줄지만 18번 아래로는 안 간다", () => {
-    expect(runGoal(0)).toBe(30);
-    expect(runGoal(2)).toBe(22);
-    expect(runGoal(10)).toBe(18);
-    expect(runProgress(15, 30)).toBe(0.5);
-    expect(runProgress(99, 30)).toBe(1);
-    expect(runWins(30, 30)).toBe(true);
-    expect(runWins(29, 30)).toBe(false);
-  });
-});
-
-describe("줄넘기", () => {
-  test("줄은 반 바퀴 지점에서 바닥을 쓸고, 주기마다 되풀이된다", () => {
-    expect(ropePhase(500, 1000)).toBe(0.5);
-    expect(nextSweep(0, 1000)).toBe(500);
-    expect(nextSweep(500, 1000)).toBe(1500);
-    expect(nextSweep(1200, 1000)).toBe(1500);
-  });
-
-  test("바닥을 쓸기 직전에 뛰면 넘고, 너무 일찍 또는 너무 늦게 뛰면 걸린다", () => {
-    expect(jumpClears(300, 1000)).toBe(true);
-    expect(jumpClears(500 - JUMP_MS + 10, 1000)).toBe(true);
-    expect(jumpClears(0, 1000)).toBe(false);
-    expect(jumpClears(560, 1000)).toBe(false);
-  });
-
-  test("세 번 넘으면 성공이고 한 번 걸리면 실패다", () => {
-    let r = { clears: 0, done: null as "win" | "lose" | null };
-    for (let i = 0; i < ROPE_JUMPS_NEEDED - 1; i += 1) r = ropeNext(r.clears, true);
-    expect(r.done).toBeNull();
-    expect(ropeNext(r.clears, true).done).toBe("win");
-    expect(ropeNext(r.clears, false).done).toBe("lose");
-    expect(ropePeriodMs(0)).toBeLessThan(ropePeriodMs(3));
-  });
-});
-
-describe("무궁화 꽃이 피었습니다", () => {
-  const rng = mulberry32(11);
-
-  test("초록불에 누르고 있으면 앞으로 간다", () => {
-    const s = startRedLight(rng, 0);
-    const next = stepRedLight(s, 0.5, true, rng, 0);
-    expect(next.pos).toBeGreaterThan(0);
-    expect(next.done).toBeNull();
-  });
-
-  test("멈춰 있으면 빨간불이어도 걸리지 않는다", () => {
-    let s = startRedLight(rng, 0);
-    for (let i = 0; i < 600; i += 1) s = stepRedLight(s, 0.05, false, rng, 0);
-    expect(s.done).toBeNull();
-    expect(s.pos).toBe(0);
-  });
-
-  test("빨간불에 계속 누르고 있으면 유예 시간이 지난 뒤 걸린다", () => {
-    let s: RedLightState = { ...startRedLight(rng, 0), light: "red", timer: 5 };
-    s = stepRedLight(s, RED_GRACE - 0.05, true, rng, 0);
-    expect(s.done).toBeNull();
-    s = stepRedLight(s, 0.2, true, rng, 0);
+  test("바닥에 닿으면 실패한다", () => {
+    const r = rng();
+    let s = initFlappy();
+    for (let i = 0; i < 200 && !s.done; i += 1) s = stepFlappy(s, 0.05, 60, 0, r);
     expect(s.done).toBe("lose");
   });
 
-  test("끝까지 가면 성공한다", () => {
-    let s = { ...startRedLight(rng, 0), pos: 0.99, timer: 5 };
-    s = stepRedLight(s, 0.5, true, rng, 0);
-    expect(s.done).toBe("win");
+  test("틈을 지나면 점수가 오르고, 목표 개수를 지나면 성공한다", () => {
+    const r = rng();
+    let s = { ...initFlappy(), y: 50, vy: 0, pipes: [{ x: 60 * 0.28 - PIPE_W - 6, gapY: 50, passed: false }], nextPipeIn: 99 };
+    s = stepFlappy(s, 0.016, 60, 0, r);
+    expect(s.score).toBe(1);
+    s = { ...s, score: flappyTarget(0) - 1, pipes: [{ x: 60 * 0.28 - PIPE_W - 6, gapY: 50, passed: false }], y: 50, vy: 0 };
+    expect(stepFlappy(s, 0.016, 60, 0, r).done).toBe("win");
+  });
+
+  test("파이프에 부딪히면 실패한다", () => {
+    const r = rng();
+    const s = { ...initFlappy(), y: 20, vy: 0, pipes: [{ x: 60 * 0.28 - 3, gapY: 70, passed: false }], nextPipeIn: 99 };
+    expect(stepFlappy(s, 0.016, 60, 0, r).done).toBe("lose");
+  });
+
+  test("실패가 쌓이면 틈은 넓어지고 목표는 줄어든다", () => {
+    expect(flappyGap(4)).toBeGreaterThan(flappyGap(0));
+    expect(flappyTarget(4)).toBeLessThan(flappyTarget(0));
+    expect(flappyGap(99)).toBeLessThanOrEqual(42);
+    expect(flappyTarget(99)).toBe(3);
+  });
+});
+
+describe("별 받기", () => {
+  const W = 60;
+  test("바구니는 방향키 입력으로 움직이고 화면 안에 머문다", () => {
+    const r = rng();
+    let s = initCatch(W);
+    for (let i = 0; i < 100; i += 1) s = stepCatch(s, 0.05, W, { targetX: null, dir: 1 }, 0, r);
+    expect(s.x).toBeLessThanOrEqual(W - 8.5 + 0.001);
+    for (let i = 0; i < 200; i += 1) s = stepCatch(s, 0.05, W, { targetX: null, dir: -1 }, 0, r);
+    expect(s.x).toBeGreaterThanOrEqual(8.5 - 0.001);
+  });
+
+  test("포인터 위치를 향해 따라간다", () => {
+    const r = rng();
+    let s = { ...initCatch(W), x: 10 };
+    s = stepCatch(s, 0.1, W, { targetX: 40, dir: 0 }, 0, r);
+    expect(s.x).toBeGreaterThan(10);
+    expect(s.x).toBeLessThan(40);
+  });
+
+  test("보석을 받으면 점수, 먹구름을 받으면 목숨이 줄고, 목표 점수면 성공, 목숨이 0이면 실패한다", () => {
+    const r = rng();
+    const base = { ...initCatch(W), x: 30, spawnIn: 99 };
+    const gem = { ...base, items: [{ id: 1, x: 30, y: BASKET_Y - 1, vy: 10, kind: "gem" as const, gem: 0 }] };
+    expect(stepCatch(gem, 0.05, W, { targetX: null, dir: 0 }, 0, r).score).toBe(1);
+    const cloud = { ...base, items: [{ id: 1, x: 30, y: BASKET_Y - 1, vy: 10, kind: "cloud" as const, gem: 0 }] };
+    expect(stepCatch(cloud, 0.05, W, { targetX: null, dir: 0 }, 0, r).lives).toBe(2);
+    expect(stepCatch({ ...cloud, lives: 1 }, 0.05, W, { targetX: null, dir: 0 }, 0, r).done).toBe("lose");
+    expect(stepCatch({ ...gem, score: catchTarget(0) - 1 }, 0.05, W, { targetX: null, dir: 0 }, 0, r).done).toBe("win");
+  });
+
+  test("놓친 보석은 아무 벌이 없다", () => {
+    const r = rng();
+    const s = { ...initCatch(W), x: 5, spawnIn: 99, items: [{ id: 1, x: 55, y: 99, vy: 40, kind: "gem" as const, gem: 1 }] };
+    const next = stepCatch(s, 0.5, W, { targetX: null, dir: 0 }, 0, r);
+    expect(next.lives).toBe(3);
+    expect(next.items).toHaveLength(0);
+  });
+});
+
+describe("두더지 잡기", () => {
+  test("튀어나온 양을 누르면 점수, 먹구름을 누르면 점수가 깎이고, 빈 구멍은 그대로다", () => {
+    let s = initWhack();
+    s = { ...s, score: 3, holes: s.holes.map((h, i) => (i === 0 ? { kind: "sheep", until: 5 } : i === 1 ? { kind: "cloud", until: 5 } : h)) };
+    expect(whackHit(s, 0).score).toBe(4);
+    expect(whackHit(s, 1).score).toBe(2);
+    expect(whackHit(s, 2)).toBe(s);
+  });
+
+  test("시간이 지나면 구멍이 닫히고 새로 튀어나온다", () => {
+    const r = rng();
+    let s = initWhack();
+    for (let i = 0; i < 20; i += 1) s = stepWhack(s, 0.1, 0, r);
+    expect(s.holes.some((h) => h.kind === "sheep" || h.kind === "cloud")).toBe(true);
+    expect(s.holes).toHaveLength(HOLES);
+  });
+
+  test("목표 점수면 성공, 시간이 끝나면 실패한다", () => {
+    const r = rng();
+    expect(stepWhack({ ...initWhack(), score: whackTarget(0) }, 0.1, 0, r).done).toBe("win");
+    expect(stepWhack({ ...initWhack(), t: WHACK_SECONDS - 0.01 }, 0.1, 0, r).done).toBe("lose");
+  });
+});
+
+describe("스택 쌓기", () => {
+  test("블록은 좌우로 튕기며 움직인다", () => {
+    let s = initStack();
+    for (let i = 0; i < 60; i += 1) s = stepStack(s, 0.05, 0);
+    expect(s.cur.x).toBeGreaterThanOrEqual(0);
+    expect(s.cur.x + s.cur.w).toBeLessThanOrEqual(STACK_W + 0.001);
+    expect(stackSpeed(5, 0)).toBeGreaterThan(stackSpeed(0, 0));
+  });
+
+  test("겹친 만큼만 남기고, 정확히 맞추면 폭을 그대로 둔다", () => {
+    const s = initStack();
+    const off = dropStack({ ...s, cur: { ...s.cur, x: 35 } }, 0);
+    expect(off.layers[1]).toEqual({ x: 35, w: 40 });
+    expect(off.cut?.w).toBe(10);
+    const exact = dropStack({ ...s, cur: { ...s.cur, x: 25.5 } }, 0);
+    expect(exact.layers[1]).toEqual({ x: 25, w: 50 });
+    expect(exact.perfect).toBe(1);
+    expect(exact.cut).toBeNull();
+  });
+
+  test("전혀 겹치지 않으면 실패하고, 목표 층에 닿으면 성공한다", () => {
+    const s = initStack();
+    expect(dropStack({ ...s, cur: { ...s.cur, x: 0, w: 20 } }, 0).done).toBe("lose");
+    const near = { ...s, score: stackTarget(0) - 1, cur: { ...s.cur, x: 25 } };
+    expect(dropStack(near, 0).done).toBe("win");
+    expect(perfectWindow(3)).toBeGreaterThan(perfectWindow(0));
   });
 });
