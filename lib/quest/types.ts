@@ -97,6 +97,8 @@ export type MissionDef = {
   award: TarotId;
   /** Secret-room / bonus mission: not required to open the stairs. Defaults to false. */
   optional?: boolean;
+  /** On-screen buttons the shell shows below the stage. Defaults to left, right, act. */
+  controls?: ReadonlyArray<"left" | "right" | "up" | "down" | "act">;
   /** Registered by its workstream; the shell lazy-loads it. */
   load: () => Promise<{ default: React.ComponentType<MissionProps> }>;
 };
