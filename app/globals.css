@@ -21,6 +21,10 @@
   --color-chart-5: var(--chart-5);
   /* Village map palette (docs/game-assets.md). Scoped to the map surface. */
   --color-village-sky: var(--village-sky);
+  --color-village-panel: var(--village-panel);
+  --color-village-panel-soft: var(--village-panel-soft);
+  --color-village-gold: var(--village-gold);
+  --color-village-plum: var(--village-plum);
   --color-village-grass: var(--village-grass);
   --color-village-path: var(--village-path);
   --color-village-library-body: var(--village-library-body);
@@ -98,6 +102,10 @@
   --background: oklch(1 0 0);
   --foreground: oklch(0.147 0.004 49.3);
   --village-sky: oklch(0.95 0.03 235);
+  --village-panel: oklch(0.93 0.045 305);
+  --village-panel-soft: oklch(0.975 0.02 305);
+  --village-gold: oklch(0.8 0.12 85);
+  --village-plum: oklch(0.5 0.17 305);
   --village-grass: oklch(0.91 0.07 150);
   --village-path: oklch(0.94 0.05 85);
   --village-library-body: oklch(0.94 0.04 300);
@@ -147,6 +155,10 @@
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.547 0.021 43.1);
   --village-sky: oklch(0.27 0.04 255);
+  --village-panel: oklch(0.3 0.05 305);
+  --village-panel-soft: oklch(0.24 0.03 305);
+  --village-gold: oklch(0.75 0.11 85);
+  --village-plum: oklch(0.78 0.12 305);
   --village-grass: oklch(0.33 0.06 155);
   --village-path: oklch(0.38 0.04 85);
   --village-library-body: oklch(0.4 0.05 300);
@@ -175,6 +187,15 @@
   }
 }
 /* Village motion. Everything is wrapped in motion-safe: utilities so reduced motion gets static art. */
+@keyframes village-walk {
+  from {
+    background-position: 0% 0;
+  }
+  to {
+    background-position: 100% 0;
+  }
+}
+
 @keyframes village-bob {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-4px); }

@@ -4,6 +4,7 @@ import { Progress, ProgressLabel } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 import type { Element } from "@/lib/saju/knowledge/core";
 
+import { TarotAlbum } from "./tarot-album";
 import { type BuildingId, SPRITE_BASE } from "./village-data";
 
 const GEM_FILE: Record<Element, string> = {
@@ -37,9 +38,11 @@ type VillageHudProps = {
   completed: ReadonlySet<BuildingId>;
   dayElement: Element | null;
   disabled: boolean;
+  /** Major arcana numbers that are open in the tarot album. */
+  tarot: ReadonlySet<number>;
 };
 
-export function VillageHud({ collected, total, completed, dayElement, disabled }: VillageHudProps) {
+export function VillageHud({ collected, total, completed, dayElement, disabled, tarot }: VillageHudProps) {
   const percent = total === 0 ? 0 : Math.round((collected / total) * 100);
   const slots = slotsFor(dayElement);
   const allDone = !disabled && collected === total;
@@ -80,6 +83,7 @@ export function VillageHud({ collected, total, completed, dayElement, disabled }
           );
         })}
       </ul>
+      <TarotAlbum unlocked={tarot} disabled={disabled} />
       {allDone && (
         <p className="flex items-center gap-1.5 text-xs font-medium text-primary">
           <AwardIcon aria-hidden className="size-4" />
