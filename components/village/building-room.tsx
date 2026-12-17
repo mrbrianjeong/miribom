@@ -65,26 +65,31 @@ export function BuildingRoom({
         <img
           src={ROOM_ART[building.id]!.src}
           alt={ROOM_ART[building.id]!.alt}
-          className="aspect-[1000/394] w-full rounded-xl object-cover"
+          className="aspect-[1000/394] w-full rounded-xl object-cover ring-2 ring-village-gold/70"
         />
       )}
       <DialogHeader className="flex-row items-center gap-3 pr-8">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={building.guide.src} alt={building.guide.alt} className="size-16 shrink-0 rounded-full bg-muted object-cover object-top" />
+        <img src={building.guide.src} alt={building.guide.alt} className="size-16 shrink-0 rounded-full bg-white object-cover object-top ring-2 ring-village-gold" />
         <div className="flex min-w-0 flex-col gap-0.5">
-          <DialogTitle className="text-base">{building.name}</DialogTitle>
+          <DialogTitle className="w-fit rounded-full bg-white/80 px-3 py-0.5 text-base ring-1 ring-village-gold/70">{building.name}</DialogTitle>
           <DialogDescription>
             {building.guide.name} · {building.topic}
           </DialogDescription>
         </div>
       </DialogHeader>
 
-      <p
-        aria-live="polite"
-        className="rounded-2xl rounded-tl-sm bg-muted px-3 py-2.5 text-sm/relaxed motion-safe:animate-[village-pop_0.25s_ease-out]"
-      >
-        {guideLine(building, access, allDone, name, missingToUnlock)}
-      </p>
+      <div className="relative mt-2">
+        <span className="absolute -top-3 left-3 rounded-full bg-village-plum px-2.5 py-0.5 text-xs font-semibold text-white shadow-sm">
+          ✿ {building.guide.name}
+        </span>
+        <p
+          aria-live="polite"
+          className="rounded-2xl bg-white px-4 pt-4 pb-3 text-sm/relaxed text-neutral-800 ring-2 ring-village-gold/70 motion-safe:animate-[village-pop_0.25s_ease-out]"
+        >
+          {guideLine(building, access, allDone, name, missingToUnlock)}
+        </p>
+      </div>
 
       {!open && access !== "ready" && (
         <Link href={inputHref} className={buttonVariants({ size: "lg" })}>

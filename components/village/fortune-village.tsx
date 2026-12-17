@@ -139,7 +139,7 @@ export function FortuneVillage({
 
       <Dialog open={room !== null} onOpenChange={(open) => !open && setSelected(null)}>
         <DialogContent
-          className="max-h-[88dvh] overflow-y-auto max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:max-w-full max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-b-none sm:max-w-2xl"
+          className="max-h-[88dvh] overflow-y-auto bg-linear-to-b from-village-panel to-village-panel-soft ring-2 ring-village-gold/70 max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:max-w-full max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-b-none sm:max-w-2xl"
         >
           {room && (
             <BuildingRoom
