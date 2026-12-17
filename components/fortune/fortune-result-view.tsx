@@ -3,7 +3,7 @@ import { AlertCircleIcon, CloudOffIcon, InfoIcon, RotateCcwIcon } from "lucide-r
 
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -26,9 +26,11 @@ type FortuneResultViewProps = {
   inputHref?: string;
   /** Retry target for a failed self-result save. */
   saveRetryHref?: string;
+  /** When set, "다시 입력" calls this instead of linking (result shown in place on the input page). */
+  onRestart?: () => void;
 };
 
-export function FortuneResultView({ state, inputHref = "/fortune", saveRetryHref }: FortuneResultViewProps) {
+export function FortuneResultView({ state, inputHref = "/fortune", saveRetryHref, onRestart }: FortuneResultViewProps) {
   return (
     <main className="flex flex-1 flex-col items-center px-4 pb-8 pt-4 md:px-6 md:py-12">
       <div className="flex w-full max-w-3xl flex-col gap-4">
@@ -36,7 +38,13 @@ export function FortuneResultView({ state, inputHref = "/fortune", saveRetryHref
         {state.status === "calc-failed" && <CalcFailedState reason={state.reason} inputHref={inputHref} />}
       </div>
       {state.status === "ready" && (
-        <ReadyState result={state.result} save={state.save} inputHref={inputHref} saveRetryHref={saveRetryHref} />
+        <ReadyState
+          result={state.result}
+          save={state.save}
+          inputHref={inputHref}
+          saveRetryHref={saveRetryHref}
+          onRestart={onRestart}
+        />
       )}
     </main>
   );
@@ -54,7 +62,15 @@ function EntertainmentNotice() {
   );
 }
 
-function ResultHeader({ result, inputHref }: { result: FortuneResult; inputHref: string }) {
+function ResultHeader({
+  result,
+  inputHref,
+  onRestart,
+}: {
+  result: FortuneResult;
+  inputHref: string;
+  onRestart?: () => void;
+}) {
   const isSelf = result.subject.type === "self";
   return (
     <header className="flex flex-wrap items-end justify-between gap-3">
@@ -67,10 +83,17 @@ function ResultHeader({ result, inputHref }: { result: FortuneResult; inputHref:
         </div>
         <h1 className="font-heading text-2xl font-semibold tracking-tight">{result.subject.name}님의 신년 운세</h1>
       </div>
-      <Link href={inputHref} className={buttonVariants({ variant: "outline", size: "sm" })}>
-        <RotateCcwIcon data-icon="inline-start" />
-        다시 입력
-      </Link>
+      {onRestart ? (
+        <Button variant="outline" size="sm" onClick={onRestart}>
+          <RotateCcwIcon data-icon="inline-start" />
+          다시 입력
+        </Button>
+      ) : (
+        <Link href={inputHref} className={buttonVariants({ variant: "outline", size: "sm" })}>
+          <RotateCcwIcon data-icon="inline-start" />
+          다시 입력
+        </Link>
+      )}
     </header>
   );
 }
@@ -106,11 +129,13 @@ function ReadyState({
   save,
   inputHref,
   saveRetryHref,
+  onRestart,
 }: {
   result: FortuneResult;
   save: SaveStatus;
   inputHref: string;
   saveRetryHref?: string;
+  onRestart?: () => void;
 }) {
   const currentLuck = result.luck.currentIndex === null ? null : result.luck.pillars[result.luck.currentIndex];
   return (
@@ -118,7 +143,7 @@ function ReadyState({
     <div className="flex w-full max-w-4xl flex-col gap-4 md:grid md:grid-cols-[8rem_minmax(0,1fr)] md:gap-8">
       <ResultNav />
       <div className="flex min-w-0 flex-col gap-4">
-        <ResultHeader result={result} inputHref={inputHref} />
+        <ResultHeader result={result} inputHref={inputHref} onRestart={onRestart} />
         <SummaryCard result={result} />
         <EntertainmentNotice />
         <SaveStatusNotice save={save} saveRetryHref={saveRetryHref} />

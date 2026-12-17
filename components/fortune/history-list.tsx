@@ -18,6 +18,7 @@ type HistoryListProps = {
 };
 
 function formatDate(value: string): string {
+  if (!value) return "";
   const [, month, day] = value.split("-");
   return `${Number(month)}월 ${Number(day)}일`;
 }
@@ -33,7 +34,7 @@ export function HistoryList({ items, hrefFor, limit, allHref, heading = "h2" }: 
           <Heading className="text-base font-medium">이전에 본 운세</Heading>
         </CardTitle>
         <CardDescription>
-          내 운세만 저장돼요. 지인·가족 운세는 저장하지 않아서 기록에 남지 않아요.
+          내 운세만 저장돼요. 지인·가족 운세는 저장하지 않아서 기록에 남지 않아요. 내 정보를 다시 입력해 저장하면 이 기록이 새 정보로 바뀌어요.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -65,7 +66,7 @@ export function HistoryList({ items, hrefFor, limit, allHref, heading = "h2" }: 
                     </span>
                     <span className="truncate text-xs text-muted-foreground">{item.headline}</span>
                     <span className="text-xs text-muted-foreground">
-                      {item.birthSummary} · {formatDate(item.viewedAt)} 확인
+                      {item.birthSummary}{item.viewedAt && ` · ${formatDate(item.viewedAt)} 저장`}
                     </span>
                   </span>
                   <ChevronRightIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
