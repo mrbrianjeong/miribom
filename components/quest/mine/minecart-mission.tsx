@@ -19,9 +19,8 @@ import { Synth, vibrate } from "@/lib/quest/minecart-audio";
 import { MAX_FAILURES_BEFORE_SKIP, type MissionProps } from "@/lib/quest/types";
 import { drawScene, newFx } from "./minecart-scene";
 import { Hearts, Overlay, PadButton, SoundToggle, useCanvasSize } from "./mission-chrome";
-import { useControls, type ExternalInput } from "./use-controls";
+import { useControls } from "./use-controls";
 
-export type ExtraMissionProps = { input?: ExternalInput; holdInsteadOfMash?: boolean };
 
 type Phase = "intro" | "run" | "won" | "failed";
 
@@ -51,7 +50,7 @@ const noopSubscribe = () => () => {};
 const sensorSnapshot = () =>
   typeof window !== "undefined" && "DeviceOrientationEvent" in window && !!window.matchMedia?.("(pointer: coarse)").matches;
 
-export function MinecartMission(props: MissionProps & ExtraMissionProps & { track: "MC1" | "MC2" }) {
+export function MinecartMission(props: MissionProps & { track: "MC1" | "MC2" }) {
   const { track, difficulty, failures, reducedMotion, onSuccess, onFail, onExit, input, holdInsteadOfMash } = props;
   const [phase, setPhase] = useState<Phase>("intro");
   const [localFails, setLocalFails] = useState(0);

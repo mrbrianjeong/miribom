@@ -15,7 +15,7 @@ import {
 import { Synth, vibrate } from "@/lib/quest/minecart-audio";
 import { MAX_FAILURES_BEFORE_SKIP, type MissionProps } from "@/lib/quest/types";
 import { Hearts, Overlay, PadButton, SoundToggle, useCanvasSize } from "../mine/mission-chrome";
-import { useControls, type ExternalInput } from "../mine/use-controls";
+import { useControls } from "../mine/use-controls";
 import { boatView, drawBoatScene, newBoatFx } from "./boat-scene";
 
 type Phase = "intro" | "run" | "won" | "failed";
@@ -23,9 +23,8 @@ type Hud = { hp: number; max: number; progress: number; petals: number; banner: 
 
 const WARN: Record<string, string> = { rock: "바위", reef: "암초", croc: "악어", hippo: "하마" };
 
-export type BoatExtra = { input?: ExternalInput; holdInsteadOfMash?: boolean };
 
-export default function BoatMission(props: MissionProps & BoatExtra) {
+export default function BoatMission(props: MissionProps) {
   const { difficulty, failures, reducedMotion, onSuccess, onFail, onExit, input, holdInsteadOfMash } = props;
   const [phase, setPhase] = useState<Phase>("intro");
   const [localFails, setLocalFails] = useState(0);

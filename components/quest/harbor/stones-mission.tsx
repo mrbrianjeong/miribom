@@ -24,7 +24,6 @@ import { MAX_FAILURES_BEFORE_SKIP, type MissionProps } from "@/lib/quest/types";
 import { PadButton, useCanvasSize } from "../mine/mission-chrome";
 import { MissionFrame, type FramePhase } from "../mine/mission-frame";
 import { useControls } from "../mine/use-controls";
-import type { BoatExtra } from "./boat-mission";
 
 type Fx = { splash: { x: number; y: number; life: number }[]; flash: number; shake: number; squash: number };
 
@@ -99,6 +98,13 @@ function draw(ctx: CanvasRenderingContext2D, w: number, h: number, cfg: StoneCon
       drawLog(ctx, x, y + (standing && s.invuln <= 0 ? 0 : 0), pxu * 0.42, kind, sunk, warn, time, calm, stone.kind === "drift");
     });
   });
+
+  // 안개: 먼 줄일수록 뿌옇다(가까운 세 줄은 또렷하다)
+  const fog = ctx.createLinearGradient(0, 0, 0, baseSY - pxu * 2.4);
+  fog.addColorStop(0, "rgba(226,238,242,0.92)");
+  fog.addColorStop(1, "rgba(226,238,242,0)");
+  ctx.fillStyle = fog;
+  ctx.fillRect(0, 0, w, baseSY - pxu * 2.4);
 
   // 겨냥 표시(다음 줄)
   if (s.air <= 0 && s.row <= ROW_COUNT) {
@@ -252,7 +258,7 @@ function drawLog(ctx: CanvasRenderingContext2D, x: number, y: number, r: number,
   ctx.restore();
 }
 
-export default function StonesMission(props: MissionProps & BoatExtra) {
+export default function StonesMission(props: MissionProps) {
   const { difficulty, failures, reducedMotion, onSuccess, onFail, onExit, input } = props;
   const [phase, setPhase] = useState<FramePhase>("intro");
   const [localFails, setLocalFails] = useState(0);
@@ -405,7 +411,7 @@ export default function StonesMission(props: MissionProps & BoatExtra) {
 
   return (
     <MissionFrame
-      title="나무 징검다리"
+      title="안개 항로"
       tone="bg-[#124c63]"
       hearts={hud.hp}
       maxHearts={cfg.maxHp}
@@ -421,9 +427,9 @@ export default function StonesMission(props: MissionProps & BoatExtra) {
       banner={hud.banner}
       phase={phase}
       intro={{
-        title: "징검다리 건너기",
+        title: "안개 속 징검다리",
         lines: [
-          "←/→로 뛸 돌을 고르고 Space로 뛰어요",
+          "안개 속 통나무를 밟고 건너요. ←/→로 뛸 돌을 고르고 Space로 뛰어요",
           "↔ 움직이는 돌은 때를 보고, ↓ 가라앉는 돌은 오래 서 있지 마세요",
           "✕ 금 간 돌은 밟으면 부서져요",
           cfg.easy ? "쉬운 모드: 닿을 돌에 초록 고리가 보여요" : "물에 빠져도 바로 앞 돌에서 다시 시작해요",

@@ -1,13 +1,10 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
+import type { ActionSource } from "@/lib/quest/types";
 
-/** shell이 넘겨 주는 통합 입력(`lib/quest/types.ts`의 ActionSource)과 구조가 같다. 없어도 미션은 스스로 키와 버튼을 읽는다. */
-export type ExternalInput = {
-  subscribe: (listener: (event: { type: string; action?: string; value?: number }) => void) => () => void;
-  isDown?: (action: string) => boolean;
-  getTilt?: () => number;
-};
+/** shell이 넘겨 주는 통합 입력. 키보드와 버튼은 미션이 직접 읽고, 여기서는 누름 상태와 기울기 값만 쓴다. */
+export type ExternalInput = ActionSource;
 
 export type ControlName = "left" | "right" | "up" | "down" | "act";
 

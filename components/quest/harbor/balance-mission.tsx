@@ -23,7 +23,6 @@ import { MAX_FAILURES_BEFORE_SKIP, type MissionProps } from "@/lib/quest/types";
 import { PadButton, useCanvasSize } from "../mine/mission-chrome";
 import { MissionFrame, type FramePhase } from "../mine/mission-frame";
 import { useControls } from "../mine/use-controls";
-import type { BoatExtra } from "./boat-mission";
 
 type Fx = { flash: number; shake: number; dust: { x: number; y: number; life: number }[] };
 
@@ -225,7 +224,7 @@ function draw(ctx: CanvasRenderingContext2D, w: number, h: number, cfg: BalanceC
   void GUSTS;
 }
 
-export default function BalanceMission(props: MissionProps & BoatExtra) {
+export default function BalanceMission(props: MissionProps) {
   const { difficulty, failures, reducedMotion, onSuccess, onFail, onExit, input } = props;
   const [phase, setPhase] = useState<FramePhase>("intro");
   const [localFails, setLocalFails] = useState(0);
