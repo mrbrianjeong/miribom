@@ -77,12 +77,12 @@ export function CastleHall({ name, blurb, hue, guideFile, member, cards, onOpenC
     renderer.domElement.style.cssText = "position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block";
 
     const scene = new THREE.Scene();
-    scene.background = hsl(hue, 35, 14);
-    scene.fog = new THREE.Fog(hsl(hue, 35, 14), 26, 60);
+    scene.background = hsl(hue, 30, 20);
+    scene.fog = new THREE.Fog(hsl(hue, 30, 20), 30, 70);
     const camera = new THREE.PerspectiveCamera(60, 1, 0.3, 120);
 
-    scene.add(new THREE.HemisphereLight(0xfff2de, hsl(hue, 30, 30), 1.25));
-    const key = new THREE.DirectionalLight(0xffe6bf, 1.1);
+    scene.add(new THREE.HemisphereLight(0xfff6e6, hsl(hue, 25, 34), 0.95));
+    const key = new THREE.DirectionalLight(0xfff0d0, 0.65);
     key.position.set(6, 18, 10);
     key.castShadow = true;
     key.shadow.mapSize.set(1024, 1024);
@@ -92,7 +92,26 @@ export function CastleHall({ name, blurb, hue, guideFile, member, cards, onOpenC
     const W = HALL.maxX - HALL.minX;
     const D = HALL.maxZ - HALL.minZ;
     const cz = (HALL.maxZ + HALL.minZ) / 2;
-    const stone = hsl(hue, 30, 78);
+    const H = 11;
+    const stone = hsl(hue, 22, 82);
+    const gold = 0xe0b04a;
+    const goldMat = new THREE.MeshLambertMaterial({ color: gold, emissive: 0x4a3510 });
+    const glowTex = (() => {
+      const c = document.createElement("canvas");
+      c.width = c.height = 64;
+      const x = c.getContext("2d");
+      if (x) {
+        const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+        g.addColorStop(0, "rgba(255,255,255,1)");
+        g.addColorStop(0.35, "rgba(255,255,255,0.45)");
+        g.addColorStop(1, "rgba(255,255,255,0)");
+        x.fillStyle = g;
+        x.fillRect(0, 0, 64, 64);
+      }
+      return new THREE.CanvasTexture(c);
+    })();
+
+    // Floor: marble checker.
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshLambertMaterial({ map: floorTexture(hue) }));
     floor.rotation.x = -Math.PI / 2;
     floor.position.z = cz;
@@ -100,82 +119,267 @@ export function CastleHall({ name, blurb, hue, guideFile, member, cards, onOpenC
     scene.add(floor);
 
     // Walls face inward only, so the camera can sit behind the door wall without being blocked.
-    const wallMat = new THREE.MeshLambertMaterial({ color: hsl(hue, 35, 72) });
-    const H = 11;
+    const wallTex = (() => {
+      const c = document.createElement("canvas");
+      c.width = 256;
+      c.height = 256;
+      const x = c.getContext("2d");
+      if (x) {
+        x.fillStyle = `hsl(${hue} 28% 76%)`;
+        x.fillRect(0, 0, 256, 256);
+        x.strokeStyle = `hsl(${hue} 22% 64%)`;
+        x.lineWidth = 3;
+        for (let r = 0; r < 4; r += 1) {
+          x.beginPath();
+          x.moveTo(0, r * 64);
+          x.lineTo(256, r * 64);
+          x.stroke();
+          for (let k = 0; k < 4; k += 1) {
+            const off = r % 2 ? 32 : 0;
+            x.beginPath();
+            x.moveTo(((k * 64 + off) % 256), r * 64);
+            x.lineTo(((k * 64 + off) % 256), r * 64 + 64);
+            x.stroke();
+          }
+        }
+      }
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    })();
     const mkWall = (w: number, x: number, z: number, ry: number) => {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, H), wallMat);
+      const tex = wallTex.clone();
+      tex.needsUpdate = true;
+      tex.repeat.set(w / 8, H / 8);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, H), new THREE.MeshLambertMaterial({ map: tex }));
       m.position.set(x, H / 2, z);
       m.rotation.y = ry;
       m.receiveShadow = true;
       scene.add(m);
+      // wainscot and gold trim
+      const band = new THREE.Mesh(new THREE.PlaneGeometry(w, 2.2), new THREE.MeshLambertMaterial({ color: hsl(hue, 30, 42) }));
+      band.position.set(x + Math.sin(ry) * 0.03, 1.1, z + Math.cos(ry) * 0.03);
+      band.rotation.y = ry;
+      scene.add(band);
+      const trim = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.3), goldMat);
+      trim.position.set(x + Math.sin(ry) * 0.05, 2.35, z + Math.cos(ry) * 0.05);
+      trim.rotation.y = ry;
+      scene.add(trim);
     };
     mkWall(W, 0, HALL.minZ, 0);
     mkWall(D, HALL.minX, cz, Math.PI / 2);
     mkWall(D, HALL.maxX, cz, -Math.PI / 2);
     mkWall(W, 0, HALL.maxZ, Math.PI);
-    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshLambertMaterial({ color: hsl(hue, 30, 55) }));
+
+    // Ceiling with wooden beams and a big chandelier.
+    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshLambertMaterial({ color: hsl(hue, 25, 60) }));
     ceil.rotation.x = Math.PI / 2;
     ceil.position.set(0, H, cz);
     scene.add(ceil);
+    for (let z = HALL.minZ + 3; z < HALL.maxZ; z += 6) {
+      const beam = box(W, 0.6, 0.8, 0x6b4a30);
+      beam.position.set(0, H - 0.3, z);
+      scene.add(beam);
+    }
+    const chandelier = new THREE.Group();
+    const ringGeo = new THREE.TorusGeometry(1.8, 0.1, 8, 28);
+    const ring = new THREE.Mesh(ringGeo, goldMat);
+    ring.rotation.x = Math.PI / 2;
+    chandelier.add(ring);
+    const chain = box(0.08, 3, 0.08, 0x777777);
+    chain.position.y = 1.5;
+    chandelier.add(chain);
+    const candleMat = new THREE.MeshBasicMaterial({ color: 0xfff0b0 });
+    for (let i = 0; i < 8; i += 1) {
+      const a2 = (i / 8) * Math.PI * 2;
+      const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.4, 6), candleMat);
+      candle.position.set(Math.cos(a2) * 1.8, 0.25, Math.sin(a2) * 1.8);
+      const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffd27a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+      fl.scale.set(1, 1, 1);
+      fl.position.set(Math.cos(a2) * 1.8, 0.7, Math.sin(a2) * 1.8);
+      chandelier.add(candle, fl);
+    }
+    chandelier.position.set(0, H - 3.4, cz);
+    scene.add(chandelier);
+    const chandLight = new THREE.PointLight(0xffe2a8, 70, 34, 1.4);
+    chandLight.position.set(0, H - 3.8, cz);
+    scene.add(chandLight);
 
-    // Red carpet from the door to the throne.
-    const carpet = new THREE.Mesh(new THREE.PlaneGeometry(4.2, D - 3), new THREE.MeshLambertMaterial({ color: hsl((hue + 340) % 360, 70, 42) }));
+    // Carpet with a gold border and a diamond pattern.
+    const carpetTex = (() => {
+      const c = document.createElement("canvas");
+      c.width = 128;
+      c.height = 512;
+      const x = c.getContext("2d");
+      if (x) {
+        x.fillStyle = `hsl(${(hue + 345) % 360} 62% 38%)`;
+        x.fillRect(0, 0, 128, 512);
+        x.strokeStyle = "#e0b04a";
+        x.lineWidth = 8;
+        x.strokeRect(6, 6, 116, 500);
+        x.lineWidth = 3;
+        x.strokeRect(18, 18, 92, 476);
+        x.fillStyle = "rgba(224,176,74,0.85)";
+        for (let y = 50; y < 480; y += 64) {
+          x.beginPath();
+          x.moveTo(64, y - 22);
+          x.lineTo(88, y);
+          x.lineTo(64, y + 22);
+          x.lineTo(40, y);
+          x.closePath();
+          x.fill();
+        }
+      }
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    })();
+    const carpet = new THREE.Mesh(new THREE.PlaneGeometry(4.4, D - 2), new THREE.MeshLambertMaterial({ map: carpetTex }));
     carpet.rotation.x = -Math.PI / 2;
-    carpet.position.set(0, 0.02, cz + 0.5);
+    carpet.position.set(0, 0.02, cz + 0.2);
     scene.add(carpet);
-    const dais = box(14, 0.5, 4, stone);
-    dais.position.set(0, 0.25, HALL.minZ + 2.2);
-    scene.add(dais);
-    const throne = box(2.4, 3.4, 1.2, hsl(hue, 70, 48));
-    throne.position.set(0, 2.2, HALL.minZ + 1.6);
-    scene.add(throne);
 
-    // Pillars with torches.
+    // Dais and throne.
+    for (let i = 0; i < 3; i += 1) {
+      const step = box(16 - i * 2.4, 0.4, 4.4 - i * 0.9, i % 2 ? hsl(hue, 25, 70) : stone);
+      step.position.set(0, 0.2 + i * 0.4, HALL.minZ + 2.4 + i * 0.45);
+      scene.add(step);
+    }
+    const seat = box(2.6, 1.2, 1.6, hsl(hue, 70, 40));
+    seat.position.set(0, 2.2, HALL.minZ + 1.9);
+    const back = box(2.8, 4.2, 0.5, hsl(hue, 70, 44));
+    back.position.set(0, 3.8, HALL.minZ + 1.15);
+    const crest = new THREE.Mesh(new THREE.ConeGeometry(0.7, 1.2, 4), goldMat);
+    crest.position.set(0, 6.5, HALL.minZ + 1.15);
+    const armL = box(0.4, 1.6, 1.6, gold);
+    armL.position.set(-1.5, 2.4, HALL.minZ + 1.9);
+    const armR = armL.clone();
+    armR.position.x = 1.5;
+    scene.add(seat, back, crest, armL, armR);
+
+    // Pillars with gold bases and capitals.
     for (const p of PILLARS) {
-      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.1, H, 14), new THREE.MeshLambertMaterial({ color: stone }));
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.0, H, 16), new THREE.MeshLambertMaterial({ color: stone }));
       col.position.set(p.x, H / 2, p.z);
       col.castShadow = true;
       scene.add(col);
-      const cap = box(2.6, 0.5, 2.6, hsl(hue, 40, 62));
-      cap.position.set(p.x, 0.25, p.z);
-      scene.add(cap);
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.5, 0.6, 16), goldMat);
+      base.position.set(p.x, 0.3, p.z);
+      const capital = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.0, 0.8, 16), goldMat);
+      capital.position.set(p.x, H - 0.4, p.z);
+      scene.add(base, capital);
     }
-    const flames: THREE.Mesh[] = [];
+
+    // Torches on the side walls: a warm point light each, with a soft glow sprite.
+    const flames: THREE.Sprite[] = [];
     for (const z of [-8, 4]) {
       for (const sx of [-1, 1]) {
         const x = sx * (HALL.maxX - 0.4);
-        const bracket = box(0.3, 0.9, 0.3, 0x4a3a2a);
+        const bracket = box(0.3, 1.0, 0.3, 0x4a3a2a);
         bracket.position.set(x, 4.2, z);
-        const flame = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffb347 }));
-        flame.position.set(x - sx * 0.1, 4.9, z);
-        scene.add(bracket, flame);
-        flames.push(flame);
-        const light = new THREE.PointLight(0xffb15c, 90, 20, 1.6);
+        scene.add(bracket);
+        const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffa94d, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+        fl.scale.set(2.2, 2.2, 1);
+        fl.position.set(x - sx * 0.1, 5.0, z);
+        scene.add(fl);
+        flames.push(fl);
+        const light = new THREE.PointLight(0xffb978, 28, 18, 1.6);
         light.position.set(x - sx * 1.2, 4.8, z);
         scene.add(light);
       }
     }
-    // Banners and lit windows.
+
+    // Tall stained-glass windows with light shafts falling across the floor.
+    const glassTex = (hh: number) => {
+      const c = document.createElement("canvas");
+      c.width = 64;
+      c.height = 160;
+      const x = c.getContext("2d");
+      if (x) {
+        for (let r = 0; r < 8; r += 1) {
+          for (let k = 0; k < 3; k += 1) {
+            x.fillStyle = `hsl(${(hh + r * 28 + k * 50) % 360} 75% ${62 + ((r + k) % 2) * 8}%)`;
+            x.fillRect(k * 21 + 1, r * 20 + 1, 19, 18);
+          }
+        }
+        x.strokeStyle = "#5a4a3a";
+        x.lineWidth = 3;
+        x.strokeRect(1, 1, 62, 158);
+      }
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    };
+    const shaftMat = new THREE.MeshBasicMaterial({ map: glowTex, color: 0xfff1c8, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    const shafts: THREE.Mesh[] = [];
     for (const sx of [-1, 1]) {
-      for (const z of [-11, -3, 5, 11]) {
-        const win = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 4.4), new THREE.MeshBasicMaterial({ color: hsl((hue + 40) % 360, 80, 82) }));
-        win.position.set(sx * (HALL.maxX - 0.05), 6.2, z);
+      for (const [i, z] of [-11, -3, 5, 11].entries()) {
+        const win = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 6), new THREE.MeshBasicMaterial({ map: glassTex(hue + i * 40) }));
+        win.position.set(sx * (HALL.maxX - 0.05), 6.4, z);
         win.rotation.y = -sx * (Math.PI / 2);
         scene.add(win);
+        const arch = new THREE.Mesh(new THREE.CircleGeometry(1.2, 20, 0, Math.PI), new THREE.MeshBasicMaterial({ map: glassTex(hue + 120 + i * 30) }));
+        arch.position.set(sx * (HALL.maxX - 0.06), 9.4, z);
+        arch.rotation.y = -sx * (Math.PI / 2);
+        scene.add(arch);
+        const shaft = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 14), shaftMat);
+        shaft.position.set(sx * (HALL.maxX - 3.2), 5.2, z);
+        shaft.rotation.set(0, -sx * (Math.PI / 2), -sx * 0.5);
+        scene.add(shaft);
+        shafts.push(shaft);
+        const patch = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 5), new THREE.MeshBasicMaterial({ map: glowTex, color: 0xffe6a8, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));
+        patch.rotation.x = -Math.PI / 2;
+        patch.position.set(sx * (HALL.maxX - 6.5), 0.04, z);
+        scene.add(patch);
       }
     }
-    const banner = new THREE.Mesh(new THREE.PlaneGeometry(5, 7), new THREE.MeshLambertMaterial({ color: hsl(hue, 75, 45), side: THREE.DoubleSide }));
-    banner.position.set(0, 6.5, HALL.minZ + 0.05);
-    scene.add(banner);
 
-    // Door arch at the south wall.
-    const door = box(4, 6.2, 0.4, 0x4a2f22);
-    door.position.set(EXIT.x, 3.1, HALL.maxZ - 0.3);
-    scene.add(door);
+    // Tapestries between the windows, and the big banner over the throne.
+    const tapMat = new THREE.MeshLambertMaterial({ color: hsl(hue, 70, 42), side: THREE.DoubleSide });
+    for (const sx of [-1, 1]) {
+      for (const z of [-7, 1, 8]) {
+        const tp = new THREE.Mesh(new THREE.PlaneGeometry(2, 5.2), tapMat);
+        tp.position.set(sx * (HALL.maxX - 0.08), 5.2, z);
+        tp.rotation.y = -sx * (Math.PI / 2);
+        const star = new THREE.Mesh(new THREE.CircleGeometry(0.55, 5), goldMat);
+        star.position.set(sx * (HALL.maxX - 0.12), 5.6, z);
+        star.rotation.y = -sx * (Math.PI / 2);
+        scene.add(tp, star);
+      }
+    }
+    const banner = new THREE.Mesh(new THREE.PlaneGeometry(6, 8), new THREE.MeshLambertMaterial({ color: hsl(hue, 70, 40), side: THREE.DoubleSide }));
+    banner.position.set(0, 6.6, HALL.minZ + 0.06);
+    const bannerStar = new THREE.Mesh(new THREE.CircleGeometry(1.2, 5), goldMat);
+    bannerStar.position.set(0, 7.2, HALL.minZ + 0.1);
+    scene.add(banner, bannerStar);
+
+    // Door in the south wall, drawn as flat planes facing inward so the camera can sit behind it.
+    const doorMat = new THREE.MeshLambertMaterial({ color: 0x5a3a26 });
+    const door = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 6.4), doorMat);
+    door.position.set(EXIT.x, 3.2, HALL.maxZ - 0.06);
+    door.rotation.y = Math.PI;
+    const doorTop = new THREE.Mesh(new THREE.CircleGeometry(2.2, 24, 0, Math.PI), doorMat);
+    doorTop.position.set(EXIT.x, 6.4, HALL.maxZ - 0.06);
+    doorTop.rotation.y = Math.PI;
+    const doorFrame = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 6.4), goldMat);
+    doorFrame.position.set(0, 3.2, HALL.maxZ - 0.08);
+    doorFrame.rotation.y = Math.PI;
+    scene.add(door, doorTop, doorFrame);
     const doorGlow = new THREE.Mesh(new THREE.RingGeometry(2.2, 2.8, 32), new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 0.8, side: THREE.DoubleSide }));
     doorGlow.rotation.x = -Math.PI / 2;
     doorGlow.position.set(EXIT.x, 0.06, EXIT.z - 0.4);
     scene.add(doorGlow);
+
+    // Dust motes drifting in the light.
+    const MOTES = 90;
+    const motePos = new Float32Array(MOTES * 3);
+    for (let i = 0; i < MOTES; i += 1) motePos.set([(Math.random() - 0.5) * W, 1 + Math.random() * 8, HALL.minZ + Math.random() * D], i * 3);
+    const moteGeo = new THREE.BufferGeometry();
+    moteGeo.setAttribute("position", new THREE.BufferAttribute(motePos, 3));
+    const motes = new THREE.Points(moteGeo, new THREE.PointsMaterial({ color: 0xfff2c8, size: 0.28, map: glowTex, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }));
+    motes.frustumCulled = false;
+    scene.add(motes);
 
     // Card stands: a stone plinth, a glowing ring and a card that floats and turns.
     const spots = pedestalSpots(cardsRef.current.length);
@@ -239,6 +443,7 @@ export function CastleHall({ name, blurb, hue, guideFile, member, cards, onOpenC
     let lx = 0;
     let ly = 0;
     let nearIdx = -1;
+    let placed = false;
 
     const resize = () => {
       const r = host.getBoundingClientRect();
@@ -337,7 +542,10 @@ export function CastleHall({ name, blurb, hue, guideFile, member, cards, onOpenC
       cx = Math.min(HALL.maxX - 0.6, Math.max(HALL.minX + 0.6, cx));
       cz2 = Math.min(HALL.maxZ + 8, Math.max(HALL.minZ + 0.6, cz2));
       cy = Math.min(H - 0.8, cy);
-      camera.position.lerp(new THREE.Vector3(cx, cy, cz2), Math.min(1, dt * 12));
+      if (!placed) {
+        camera.position.set(cx, cy, cz2);
+        placed = true;
+      } else camera.position.lerp(new THREE.Vector3(cx, cy, cz2), Math.min(1, dt * 12));
       camera.lookAt(tx, ty, tz);
 
       cardMeshes.forEach((m, i) => {
@@ -355,7 +563,16 @@ export function CastleHall({ name, blurb, hue, guideFile, member, cards, onOpenC
         const s = 1 + Math.sin(t * 3 + i) * 0.06;
         m.ring.scale.set(s, s, s);
       });
-      flames.forEach((f, i) => f.scale.setScalar(0.9 + Math.sin(t * 9 + i * 2) * 0.12));
+      flames.forEach((f, i) => f.scale.setScalar(2.2 + Math.sin(t * 9 + i * 2) * 0.25));
+      chandelier.rotation.y = t * 0.15;
+      shaftMat.opacity = 0.14 + Math.sin(t * 0.8) * 0.03;
+      const mp = moteGeo.attributes.position as THREE.BufferAttribute;
+      for (let i = 0; i < MOTES; i += 1) {
+        let my = mp.getY(i) + Math.sin(t + i) * dt * 0.15 - dt * 0.08;
+        if (my < 0.6) my = 9;
+        mp.setXYZ(i, mp.getX(i) + Math.cos(t * 0.5 + i) * dt * 0.2, my, mp.getZ(i));
+      }
+      mp.needsUpdate = true;
       guide.position.y = 3.2 + Math.abs(Math.sin(t * 2)) * 0.25;
       const idx = pedestalInReach(walker, spots);
       if (idx !== nearIdx) {
