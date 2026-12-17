@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 
 import { FortuneInputForm, type FortuneSubmitResult } from "./fortune-input-form";
 import { FortuneVillage } from "../village/fortune-village";
+import type { PremiumCredits } from "@/lib/premium/credits";
 import type { FortuneInput, FortuneResultState } from "./types";
 import type { FortuneInputDraft } from "./validate-input";
 
@@ -17,6 +18,8 @@ type FortuneFlowProps = {
   defaultValues?: Partial<FortuneInputDraft>;
   /** Server-rendered 기록 card shown above the form (phone) or beside it (PC). */
   history?: React.ReactNode;
+  /** Premium credits of the signed-in user (null when the lookup failed). */
+  premiumCredits?: PremiumCredits | null;
 };
 
 /**
@@ -24,8 +27,11 @@ type FortuneFlowProps = {
  * failed self save) live only in this component's state, so leaving the page
  * drops them.
  */
-export function FortuneFlow({ today, onSubmit, defaultValues, history }: FortuneFlowProps) {
+export function FortuneFlow({ today, onSubmit, defaultValues, history, premiumCredits }: FortuneFlowProps) {
   const [result, setResult] = useState<ReadyState | null>(null);
+  // Kept only in this component's memory so the premium reading can be recomputed on the server.
+  // It is never stored (acquaintance data must not persist).
+  const [submitted, setSubmitted] = useState<FortuneInput | null>(null);
 
   if (result) {
     return (
@@ -33,8 +39,14 @@ export function FortuneFlow({ today, onSubmit, defaultValues, history }: Fortune
         access="ready"
         result={result.result}
         save={result.save}
+        premium={
+          submitted && premiumCredits !== undefined
+            ? { source: { kind: "input", input: submitted }, credits: premiumCredits }
+            : undefined
+        }
         onRestart={() => {
           setResult(null);
+          setSubmitted(null);
           window.scrollTo({ top: 0 });
         }}
       />
@@ -57,7 +69,11 @@ export function FortuneFlow({ today, onSubmit, defaultValues, history }: Fortune
           <CardContent>
             <FortuneInputForm
               today={today}
-              onSubmit={onSubmit}
+              onSubmit={async (input) => {
+                const response = await onSubmit(input);
+                if (response && "state" in response) setSubmitted(input);
+                return response;
+              }}
               defaultValues={defaultValues}
               onResult={(state) => {
                 setResult(state);

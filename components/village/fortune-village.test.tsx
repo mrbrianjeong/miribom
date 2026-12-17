@@ -1,9 +1,11 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { buildDummyResult } from "../fortune/dummy-result";
 import { PENDING_TEXT } from "../fortune/pending-text";
 import { FortuneVillage } from "./fortune-village";
+
+vi.mock("@/app/fortune/premium-actions", () => ({ requestPremiumReading: vi.fn() }));
 
 import { PENDING_TEXT as ENGINE_PENDING_TEXT } from "@/lib/fortune/engine-adapter";
 
@@ -114,5 +116,24 @@ describe("FortuneVillage", () => {
     expect(await screen.findByRole("heading", { level: 2, name: "사주 원국" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "마을로 돌아가기" }));
     expect(screen.getByRole("heading", { level: 1, name: /미리봄 마을/ })).toBeInTheDocument();
+  });
+
+  test("프리미엄 설정이 있으면 마을과 전체 결과 목록 양쪽에 버튼과 남은 횟수가 보인다", async () => {
+    const premium = { source: { kind: "saved" as const }, credits: { granted: 10, used: 3, remaining: 7 } };
+    render(<FortuneVillage access="ready" result={result} premium={premium} />);
+
+    expect(screen.getByRole("button", { name: "프리미엄 풀이 듣기" })).toBeEnabled();
+    expect(screen.getByText("10회 중 7회")).toBeInTheDocument();
+
+    fireEvent.click(building(/나의 집/));
+    expect(await screen.findByText(/카드 3장 이상 모으면 열려요/)).toBeInTheDocument();
+  });
+
+  test("손님과 프리미엄 설정이 없는 화면에는 프리미엄 버튼이 없다", () => {
+    render(<FortuneVillage access="guest" />);
+    expect(screen.queryByRole("button", { name: "프리미엄 풀이 듣기" })).not.toBeInTheDocument();
+    cleanup();
+    render(<FortuneVillage access="ready" result={result} />);
+    expect(screen.queryByRole("button", { name: "프리미엄 풀이 듣기" })).not.toBeInTheDocument();
   });
 });
