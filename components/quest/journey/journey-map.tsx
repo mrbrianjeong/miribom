@@ -8,8 +8,16 @@ import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 
 import { type JourneyAccess } from "./access";
-import { currentStop, nextStop, STOPS, stopState, TOTAL_CARDS, type Stop } from "./journey-model";
+import { currentStop, STOPS, stopState, TOTAL_CARDS, type Stop } from "./journey-model";
 import { useQuestProgress } from "./use-journey";
+
+/** "(으)로" by the last syllable: vowel or ㄹ takes 로, other final consonants take 으로. */
+function toward(word: string): string {
+  const code = word.charCodeAt(word.length - 1) - 0xac00;
+  if (code < 0 || code > 11171) return "(으)로";
+  const final = code % 28;
+  return final === 0 || final === 8 ? "로" : "으로";
+}
 
 type JourneyMapProps = { access: JourneyAccess; name?: string };
 
@@ -63,7 +71,6 @@ export function JourneyMap({ access, name }: JourneyMapProps) {
   const { progress } = useQuestProgress();
   const ready = access === "ready";
   const here = currentStop(progress.cards);
-  const following = nextStop(here.place);
   const count = ready ? progress.cards.length : 0;
   const percent = Math.round((count / TOTAL_CARDS) * 100);
 
@@ -72,7 +79,7 @@ export function JourneyMap({ access, name }: JourneyMapProps) {
       ? { href: "/fortune", label: "로그인하고 시작하기", icon: PencilLineIcon }
       : access === "needs-input"
         ? { href: "/fortune", label: "생년월일 입력하기", icon: PencilLineIcon }
-        : { href: here.href, label: count === 0 ? "운명 여정 시작" : `${here.label}로 이어가기`, icon: SparklesIcon };
+        : { href: here.href, label: count === 0 ? "운명 여정 시작" : `${here.label}${toward(here.label)} 이어가기`, icon: SparklesIcon };
 
   return (
     <main className="flex min-h-0 flex-1 flex-col items-center px-3 py-2 md:px-6 md:py-3">
@@ -84,7 +91,7 @@ export function JourneyMap({ access, name }: JourneyMapProps) {
             <div className="flex items-baseline justify-between gap-2">
               <span className="text-sm font-semibold">타로 카드 {count}/{TOTAL_CARDS}장</span>
               <span className="truncate text-xs text-muted-foreground">
-                {ready ? (following ? `다음 목적지: ${following.label}` : "마지막 장소에 도착했어요") : "먼저 생년월일을 알려 주세요"}
+                {ready ? (here.place === "home" ? "마지막 장소에 도착했어요" : `다음 목적지: ${here.label}`) : "먼저 생년월일을 알려 주세요"}
               </span>
             </div>
             <Progress value={percent} aria-label="모은 타로 카드" />

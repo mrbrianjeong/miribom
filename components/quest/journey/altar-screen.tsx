@@ -1,57 +1,20 @@
 "use client";
 
-import { useEffect, useState, type ComponentType } from "react";
 import Link from "next/link";
-import { ArrowLeftIcon, ScrollTextIcon } from "lucide-react";
+import { ArrowLeftIcon } from "lucide-react";
 
 import type { FortuneResult } from "@/components/fortune/types";
+import { DestinyAltar } from "@/components/quest/destiny/destiny-altar";
 import { buttonVariants } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 
-import type { DestinyAltarProps } from "@quest-optional/destiny-altar";
-
-import { isDeckComplete } from "@/lib/quest/places";
-
-import { TOTAL_CARDS } from "./journey-model";
-import { tarotInfo } from "./tarot-info";
 import { useQuestProgress } from "./use-journey";
 
-const loadAltar = () => import("@quest-optional/destiny-altar") as Promise<AltarModule>;
-
-type AltarModule = { DestinyAltar?: ComponentType<DestinyAltarProps> | null };
-
-/** Final reveal. Uses the destiny workstream's component when it exists, otherwise a plain stand-in. */
+/**
+ * Final reveal. The destiny workstream's altar decides what the owned cards open, and the
+ * general reading stays one tap away whatever the card count.
+ */
 export function AltarScreen({ result }: { result: FortuneResult }) {
   const { progress } = useQuestProgress();
-  const [Altar, setAltar] = useState<ComponentType<DestinyAltarProps> | null | undefined>(undefined);
-
-  useEffect(() => {
-    let alive = true;
-    loadAltar()
-      .then((m) => alive && setAltar(() => m.DestinyAltar ?? null))
-      .catch(() => alive && setAltar(null));
-    return () => {
-      alive = false;
-    };
-  }, []);
-
-  if (Altar === undefined) {
-    return (
-      <main className="flex min-h-0 flex-1 items-center justify-center">
-        <Spinner />
-      </main>
-    );
-  }
-  if (Altar) {
-    return (
-      <main className="flex min-h-0 flex-1 flex-col">
-        <h1 className="sr-only">운명의 제단</h1>
-        <Altar result={result} ownedCards={progress.cards} className="min-h-0 flex-1" />
-      </main>
-    );
-  }
-
-  const full = isDeckComplete(progress.cards);
   return (
     <main className="flex min-h-0 flex-1 flex-col items-center px-3 py-2 md:px-6 md:py-3">
       <div className="flex min-h-0 w-full max-w-3xl flex-1 flex-col gap-2">
@@ -61,26 +24,11 @@ export function AltarScreen({ result }: { result: FortuneResult }) {
             여정 지도
           </Link>
           <h1 className="font-heading text-lg font-semibold">운명의 제단</h1>
-        </header>
-        <section className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 rounded-2xl bg-village-panel p-4 text-center ring-2 ring-village-gold/70">
-          <p className="text-base font-medium">
-            모은 카드 {progress.cards.length}/{TOTAL_CARDS}장
-          </p>
-          <p className="max-w-sm text-sm text-muted-foreground">
-            {full ? "22장을 모두 모았어요. 운명 공개 연출은 곧 열려요." : "카드를 더 모을수록 운명 펼침이 풍부해져요. 지금 풀이는 언제든 볼 수 있어요."}
-          </p>
-          <ul className="flex max-h-32 flex-wrap justify-center gap-1 overflow-y-auto" aria-label="모은 카드">
-            {progress.cards.map((c) => (
-              <li key={c} className="rounded-full bg-card px-2 py-0.5 text-xs ring-1 ring-village-gold/60">
-                {tarotInfo(c).ko}
-              </li>
-            ))}
-          </ul>
-          <Link href="/fortune/result" className={buttonVariants({ size: "lg" }) + " h-11"}>
-            <ScrollTextIcon data-icon="inline-start" />
-            {result.subject.name}님의 풀이 보기
+          <Link href="/fortune/result" className={buttonVariants({ variant: "outline", size: "sm" }) + " ml-auto h-9"}>
+            풀이 보기
           </Link>
-        </section>
+        </header>
+        <DestinyAltar result={result} ownedCards={progress.cards} className="min-h-0 flex-1" />
       </div>
     </main>
   );

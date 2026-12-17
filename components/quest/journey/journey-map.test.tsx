@@ -15,7 +15,7 @@ test("풀이가 있으면 지나온 곳은 열리고 지금 위치와 다음 목
   render(<JourneyMap access="ready" name="가온" />);
 
   expect(await screen.findByText("타로 카드 7/22장")).toBeInTheDocument();
-  expect(screen.getByText("다음 목적지: 광산")).toBeInTheDocument();
+  expect(screen.getByText("다음 목적지: 항구")).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "성 6층" })).toHaveAttribute("href", "/journey/place/castle");
   expect(screen.getByRole("link", { name: "항구 (지금 여기)" })).toHaveAttribute("href", "/journey/place/harbor");
   expect(screen.getByLabelText("광산 (아직 갈 수 없어요)")).toBeInTheDocument();

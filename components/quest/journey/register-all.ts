@@ -1,15 +1,19 @@
 // Registers the missions of every workstream with the engine registry, in one place.
-// "@quest-optional/*" resolves to the real module once its workstream landed and to a typed
-// stand-in before that (quest-optional.mjs). A module that fails to load, or a mission the
-// registry rejects, only leaves that mission on the engine's built-in placeholder.
+//
+// - castle: registerCastleMissions() (its official entry), destiny: the home missions register
+//   themselves when components/quest/destiny/register is imported.
+// - harbor and mine have no register entry yet; their `harborMissions` / `mineMissions` arrays are
+//   read through "@quest-optional/*", which is a typed stand-in until those modules exist
+//   (quest-optional.mjs). A module that fails to load, or a mission the registry rejects, leaves
+//   that mission on the engine's built-in placeholder.
 
+import { registerCastleMissions } from "@/components/quest/castle/register";
 import { registerMission } from "@/lib/quest/registry";
 import type { MissionDef } from "@/lib/quest/types";
 
 type MissionModule = Record<string, unknown>;
 
-const SOURCES: { key: string; load: () => Promise<MissionModule> }[] = [
-  { key: "castleMissions", load: () => import("@quest-optional/castle-missions") },
+const ARRAY_SOURCES: { key: string; load: () => Promise<MissionModule> }[] = [
   { key: "harborMissions", load: () => import("@quest-optional/harbor-missions") },
   { key: "mineMissions", load: () => import("@quest-optional/mine-missions") },
 ];
@@ -22,19 +26,33 @@ function isMissionDef(value: unknown): value is MissionDef {
 
 export type RegisterResult = {
   registered: string[];
-  /** Source keys whose module was missing or failed to load. */
+  /** Sources that were missing or failed to load. */
   missing: string[];
 };
 
 let cached: Promise<RegisterResult> | null = null;
 
-/** Loads every mission list once and registers each mission. Safe to call from several places. */
+/** Registers every workstream's missions once. Safe to call from several places. */
 export function registerAllMissions(): Promise<RegisterResult> {
   cached ??= (async () => {
     const registered: string[] = [];
     const missing: string[] = [];
+
+    try {
+      registerCastleMissions();
+      registered.push("castle");
+    } catch {
+      missing.push("castle");
+    }
+    try {
+      await import("@/components/quest/destiny/register");
+      registered.push("destiny");
+    } catch {
+      missing.push("destiny");
+    }
+
     await Promise.all(
-      SOURCES.map(async (source) => {
+      ARRAY_SOURCES.map(async (source) => {
         try {
           const list = (await source.load())[source.key];
           if (!Array.isArray(list)) throw new Error("no list");
@@ -43,7 +61,7 @@ export function registerAllMissions(): Promise<RegisterResult> {
               registerMission(def);
               registered.push(def.id);
             } catch {
-              // The registry rejects ids that do not match quest-cards.md; keep the placeholder.
+              // The registry rejects ids that do not match quest-cards.md.
             }
           }
         } catch {
