@@ -196,7 +196,7 @@ export function VillageMap({ title, badge, status, somiLine, hint, onSelect }: V
       )}
 
       <div className="pointer-events-none absolute top-2 left-2 flex max-w-[78%] min-w-40 flex-col gap-1 rounded-2xl bg-white/90 px-3 py-2 md:min-h-[34%] md:min-w-[22%] shadow-md ring-2 ring-village-gold/80 md:top-3 md:left-3">
-        <span className="w-fit rounded-full bg-village-plum px-2 py-0.5 text-[10px] font-semibold text-white">{badge}</span>
+        <span className="w-fit rounded-full bg-village-plum px-2 py-0.5 text-[10px] font-semibold text-white max-sm:hidden">{badge}</span>
         <h1 className="font-heading text-base font-semibold tracking-tight text-balance text-neutral-900 md:text-xl">{title}</h1>
         <p className="text-[11px] text-neutral-600 max-sm:hidden">건물을 눌러 카드를 모아 보세요</p>
       </div>
