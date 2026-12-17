@@ -25,7 +25,7 @@ type VillageSceneProps = {
 function Sprite({ file, className, alt = "" }: { file: string; className?: string; alt?: string }) {
   // Tiny pre-sized webp sprites; next/image optimisation would add nothing.
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={`${SPRITE_BASE}/${file}`} alt={alt} draggable={false} className={cn("select-none", className)} />;
+  return <img src={file.startsWith("/") ? file : `${SPRITE_BASE}/${file}`} alt={alt} draggable={false} className={cn("select-none", className)} />;
 }
 
 function BuildingButton({
@@ -116,7 +116,7 @@ export function VillageScene({ status, somiLine, hint, onSelect }: VillageSceneP
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-3 rounded-2xl bg-card p-2 pr-4 ring-1 ring-foreground/10">
-        <Sprite file={SOMI.sprite} alt={SOMI.alt} className="size-12 shrink-0" />
+        <Sprite file={SOMI.src} alt={SOMI.alt} className="size-12 shrink-0" />
         <p aria-live="polite" className="text-sm/relaxed">
           <span className="mr-1.5 font-medium">{SOMI.name}</span>
           {somiLine}
@@ -140,7 +140,7 @@ export function VillageScene({ status, somiLine, hint, onSelect }: VillageSceneP
 
       {/* 솜이 stands in the plaza; what 솜이 says is in the strip above the map. */}
       <Sprite
-        file={SOMI.sprite}
+        file={SOMI.src}
         className="pointer-events-none absolute top-[36%] left-1/2 w-[19%] max-w-20 -translate-x-1/2 md:w-[11%] motion-safe:animate-[village-bob_3s_ease-in-out_infinite]"
       />
 
