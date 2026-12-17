@@ -14,7 +14,7 @@ import type { BuildingStatus } from "./village-scene";
  * Pin centres in % of the town picture. Each one sits on the picture's own English
  * caption so the Korean pin covers it.
  */
-const PIN: Record<BuildingId, { x: number; y: number }> = {
+export const PIN: Record<BuildingId, { x: number; y: number }> = {
   library: { x: 38.9, y: 43.3 },
   observatory: { x: 59.2, y: 21.3 },
   home: { x: 33.2, y: 19.9 },
@@ -24,7 +24,7 @@ const PIN: Record<BuildingId, { x: number; y: number }> = {
 };
 
 /** Flat captions that cover the remaining English labels. */
-const PLACES = [
+export const PLACES = [
   { label: "중앙 광장", x: 53.5, y: 51.8 },
   { label: "항구", x: 93.3, y: 65.2 },
   { label: "종이비행기", x: 93, y: 18 },

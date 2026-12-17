@@ -2,6 +2,9 @@
 
 import { useMemo, useState } from "react";
 
+import { ScrollTextIcon } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 
 import { EntertainmentNotice, FortuneResultView } from "../fortune/fortune-result-view";
@@ -135,6 +138,20 @@ export function FortuneVillage({
           hint={hint}
           onSelect={setSelected}
         />
+
+        {ready && (
+          <Button
+            size="lg"
+            onClick={() => {
+              setView("list");
+              window.scrollTo({ top: 0 });
+            }}
+            className="h-12 w-full text-base font-semibold"
+          >
+            <ScrollTextIcon data-icon="inline-start" />
+            내 사주 결과 보기
+          </Button>
+        )}
 
         <VillageHud
           collected={collectedCount}

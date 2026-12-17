@@ -171,12 +171,13 @@ function ReadyState({
       <ResultNav />
       <div className="flex min-w-0 flex-col gap-4">
         <ResultHeader result={result} inputHref={inputHref} onRestart={onRestart} onBack={onBack} />
+        {/* The calculated chart comes first: it never depends on approved sentences. */}
+        <NatalChartSection natal={result.natal} />
         <SummaryCard result={result} />
         {premiumSlot}
         <EntertainmentNotice />
         <SaveStatusNotice save={save} saveRetryHref={saveRetryHref} />
-        {/* Order on every width: 원국 → (보정·대운) → 세운 → 테마 → 월운 → 띠 */}
-        <NatalChartSection natal={result.natal} />
+        {/* Order on every width: 원국 → 요약 → (보정·대운) → 세운 → 테마 → 월운 → 띠 */}
         <CorrectionSection correction={result.correction} />
         <LuckSection luck={result.luck} year={result.annual.year} />
         <AnnualSection annual={result.annual} currentLuck={currentLuck} />
