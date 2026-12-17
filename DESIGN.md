@@ -5,21 +5,21 @@ rule; this file holds values and points at the contract that owns each element.
 
 ## Values
 
-Source: `app/globals.css`. Update this section when that source changes.
+Source: `app/globals.css` (shadcn preset `b7Vp7bX1M`: mira, taupe base, rose theme). Update this section when that source changes.
 
 | Token | Light | Dark |
 | --- | --- | --- |
-| `background` | `oklch(1 0 0)` | `oklch(0.145 0 0)` |
-| `foreground` | `oklch(0.145 0 0)` | `oklch(0.985 0 0)` |
-| `card` | `oklch(1 0 0)` | `oklch(0.205 0 0)` |
-| `primary` | `oklch(0.205 0 0)` | `oklch(0.922 0 0)` |
-| `primary-foreground` | `oklch(0.985 0 0)` | `oklch(0.205 0 0)` |
-| `secondary` | `oklch(0.97 0 0)` | `oklch(0.269 0 0)` |
-| `muted` | `oklch(0.97 0 0)` | `oklch(0.269 0 0)` |
-| `muted-foreground` | `oklch(0.556 0 0)` | `oklch(0.708 0 0)` |
-| `accent` | `oklch(0.97 0 0)` | `oklch(0.269 0 0)` |
+| `background` | `oklch(1 0 0)` | `oklch(0.147 0.004 49.3)` |
+| `foreground` | `oklch(0.147 0.004 49.3)` | `oklch(0.986 0.002 67.8)` |
+| `card` | `oklch(1 0 0)` | `oklch(0.214 0.009 43.1)` |
+| `primary` | `oklch(0.514 0.222 16.935)` | `oklch(0.455 0.188 13.697)` |
+| `primary-foreground` | `oklch(0.969 0.015 12.422)` | `oklch(0.969 0.015 12.422)` |
+| `secondary` | `oklch(0.967 0.001 286.375)` | `oklch(0.274 0.006 286.033)` |
+| `muted` | `oklch(0.96 0.002 17.2)` | `oklch(0.268 0.011 36.5)` |
+| `muted-foreground` | `oklch(0.547 0.021 43.1)` | `oklch(0.714 0.014 41.2)` |
+| `accent` | `oklch(0.96 0.002 17.2)` | `oklch(0.268 0.011 36.5)` |
 | `destructive` | `oklch(0.577 0.245 27.325)` | `oklch(0.704 0.191 22.216)` |
-| `border` | `oklch(0.922 0 0)` | `oklch(1 0 0 / 10%)` |
+| `border` | `oklch(0.922 0.005 34.3)` | `oklch(1 0 0 / 10%)` |
 
 Text roles: `font-sans` and `font-heading` = Pretendard Variable, `font-mono` = Geist Mono.
 Radius and spacing: `--radius` = `0.625rem`; spacing follows the Tailwind scale.
