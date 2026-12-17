@@ -12,7 +12,7 @@ import { RuleHitList } from "./rule-hit-list";
 type Row = { label: string; render: (p: NatalPillar) => React.ReactNode };
 
 const ROWS: Row[] = [
-  { label: "십성", render: (p) => p.stem.tenGod },
+  { label: "천간 십성", render: (p) => p.stem.tenGod },
   {
     label: "천간",
     render: (p) => (
@@ -41,7 +41,7 @@ const ROWS: Row[] = [
       </span>
     ),
   },
-  { label: "십성", render: (p) => p.branch.tenGod },
+  { label: "지지 십성", render: (p) => p.branch.tenGod },
   {
     label: "지장간",
     render: (p) => (
@@ -77,7 +77,7 @@ export function NatalChartSection({ natal }: { natal: NatalChart }) {
       <Table className="table-fixed text-center">
         <TableHeader>
           <TableRow>
-            <TableHead className="w-14 text-left">
+            <TableHead className="w-16 text-left">
               <span className="sr-only">구분</span>
             </TableHead>
             {natal.pillars.map((p) => (
