@@ -7,11 +7,13 @@ import { ArrowLeftIcon, RotateCcwIcon, SparklesIcon } from "lucide-react";
 import { useReducedMotion } from "@/components/game/use-reduced-motion";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import type { MissionDef, MissionProps } from "@/lib/quest/types";
+import type { ActionSource, MissionDef, MissionProps } from "@/lib/quest/types";
 
 import { canTakeAnyway, completeMission, hasCard, recordFailure, STOP_BY_PLACE } from "./journey-model";
 import { tarotInfo } from "./tarot-info";
+import { createKeyboardSource } from "./simple-input";
 import { useMissions, useQuestProgress } from "./use-journey";
+import { useQuestSettings } from "./use-quest-settings";
 
 type Phase = "brief" | "playing" | "won" | "lost";
 
@@ -43,7 +45,9 @@ export function MissionRunner({ missionId }: { missionId: string }) {
   const { progress, update } = useQuestProgress();
   const [phase, setPhase] = useState<Phase>("brief");
   const [run, setRun] = useState(0);
-  const reducedMotion = useReducedMotion();
+  const osReduced = useReducedMotion();
+  const [settings] = useQuestSettings();
+  const reducedMotion = osReduced || settings.reducedMotion;
 
   const backHref = mission ? STOP_BY_PLACE[mission.place].href : "/";
 
@@ -96,7 +100,7 @@ export function MissionRunner({ missionId }: { missionId: string }) {
         </Center>
       )}
       {phase === "playing" && (
-        <MissionStage key={`${mission.id}:${run}`} mission={mission} failures={failures} reducedMotion={reducedMotion} onSuccess={win} onFail={lose} onExit={() => setPhase("brief")} />
+        <MissionStage key={`${mission.id}:${run}`} mission={mission} failures={failures} reducedMotion={reducedMotion} easyMode={settings.easyMode} holdInsteadOfMash={settings.holdInsteadOfMash} onSuccess={win} onFail={lose} onExit={() => setPhase("brief")} />
       )}
       {phase === "won" && (
         <Center>
@@ -149,8 +153,13 @@ function NextButtons({ backHref }: { backHref: string }) {
 }
 
 /** Loads the mission component once, then runs it inside the frame. */
-function MissionStage({ mission, failures, reducedMotion, onSuccess, onFail, onExit }: { mission: MissionDef; failures: number; reducedMotion: boolean; onSuccess: () => void; onFail: () => void; onExit: () => void }) {
+function MissionStage({ mission, failures, reducedMotion, easyMode, holdInsteadOfMash, onSuccess, onFail, onExit }: { mission: MissionDef; failures: number; reducedMotion: boolean; easyMode: boolean; holdInsteadOfMash: boolean; onSuccess: () => void; onFail: () => void; onExit: () => void }) {
+  // Mounted only after "시작하기", so the browser is there.
+  const [keyboard] = useState(() => createKeyboardSource(window));
+  const input: ActionSource = keyboard.source;
   const [loaded, setLoaded] = useState<{ Component: ComponentType<MissionProps> } | "failed" | null>(null);
+
+  useEffect(() => keyboard.dispose, [keyboard]);
 
   useEffect(() => {
     let alive = true;
@@ -181,7 +190,7 @@ function MissionStage({ mission, failures, reducedMotion, onSuccess, onFail, onE
     );
   }
   const { Component } = loaded;
-  const props: MissionProps = { award: mission.award, difficulty: failures >= 2 ? "easy" : "normal", reducedMotion, failures, onSuccess, onFail, onExit };
+  const props: MissionProps = { award: mission.award, difficulty: easyMode || failures >= 2 ? "easy" : "normal", reducedMotion, failures, input, holdInsteadOfMash, onSuccess, onFail, onExit };
   return (
     <div className="min-h-0 flex-1">
       <Component {...props} />

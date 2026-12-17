@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeftIcon } from "lucide-react";
+import { ArrowLeftIcon, FootprintsIcon, ScrollTextIcon } from "lucide-react";
 
 import { useMember } from "@/components/game/use-member";
 import { World3DView } from "@/components/game/world3d-view";
@@ -35,6 +35,17 @@ export function VillageScreen() {
         </header>
         <div className="relative min-h-0 flex-1">
           <World3DView visited={visited} onEnter={() => router.push("/journey/place/castle")} member={member} onMemberChange={setMember} />
+        </div>
+        {/* 마을 입구: 풀이만 보든, 여정을 떠나든 고를 수 있다. */}
+        <div className="flex shrink-0 gap-2">
+          <Link href="/fortune/result" className={buttonVariants({ size: "lg", variant: "outline" }) + " h-11 flex-1 text-base font-semibold"}>
+            <ScrollTextIcon data-icon="inline-start" />
+            바로 풀이 보기
+          </Link>
+          <Link href="/journey/place/castle" className={buttonVariants({ size: "lg" }) + " h-11 flex-1 text-base font-semibold"}>
+            <FootprintsIcon data-icon="inline-start" />
+            여정 떠나기
+          </Link>
         </div>
       </div>
     </main>
