@@ -1,17 +1,20 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test } from "vitest";
 
+import { createProgress, saveProgress } from "@/lib/quest/progress";
+
 import { JourneyMap } from "./journey-map";
-import { PROGRESS_KEY } from "./use-journey";
 
 beforeEach(() => window.localStorage.clear());
 afterEach(cleanup);
 
-test("풀이가 있으면 지금 위치까지 길이 열리고 다음 목적지와 풀이만 보기가 보인다", () => {
-  window.localStorage.setItem(PROGRESS_KEY, JSON.stringify({ version: 1, cards: ["fool", "magician", "lovers"], failures: {}, place: "harbor", floor: 6 }));
+const CASTLE = ["magician", "high-priestess", "justice", "lovers", "strength", "star"] as const;
+
+test("풀이가 있으면 지나온 곳은 열리고 지금 위치와 다음 목적지, 풀이만 보기가 보인다", async () => {
+  saveProgress({ ...createProgress(), cards: [...CASTLE, "chariot"] });
   render(<JourneyMap access="ready" name="가온" />);
 
-  expect(screen.getByText("타로 카드 3/22장")).toBeInTheDocument();
+  expect(await screen.findByText("타로 카드 7/22장")).toBeInTheDocument();
   expect(screen.getByText("다음 목적지: 광산")).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "성 6층" })).toHaveAttribute("href", "/journey/place/castle");
   expect(screen.getByRole("link", { name: "항구 (지금 여기)" })).toHaveAttribute("href", "/journey/place/harbor");
@@ -24,7 +27,7 @@ test("풀이가 있으면 지금 위치까지 길이 열리고 다음 목적지�
 test("카드가 0장이어도 풀이만 보기가 열려 있고 시작 버튼이 보인다", () => {
   render(<JourneyMap access="ready" name="가온" />);
   expect(screen.getByText("타로 카드 0/22장")).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "운명 여정 시작" })).toHaveAttribute("href", "/journey/village");
+  expect(screen.getByRole("link", { name: "운명 여정 시작" })).toHaveAttribute("href", "/journey/place/castle");
   expect(screen.getByRole("link", { name: /풀이만 보기/ })).toBeInTheDocument();
 });
 

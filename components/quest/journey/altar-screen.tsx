@@ -10,13 +10,15 @@ import { Spinner } from "@/components/ui/spinner";
 
 import type { DestinyAltarProps } from "@quest-optional/destiny-altar";
 
-import { hasCard, TOTAL_CARDS } from "./journey-model";
+import { isDeckComplete } from "@/lib/quest/places";
+
+import { TOTAL_CARDS } from "./journey-model";
 import { tarotInfo } from "./tarot-info";
 import { useQuestProgress } from "./use-journey";
 
 const loadAltar = () => import("@quest-optional/destiny-altar") as Promise<AltarModule>;
 
-type AltarModule = { DestinyAltar?: ComponentType<DestinyAltarProps> | null; default?: ComponentType<DestinyAltarProps> | null };
+type AltarModule = { DestinyAltar?: ComponentType<DestinyAltarProps> | null };
 
 /** Final reveal. Uses the destiny workstream's component when it exists, otherwise a plain stand-in. */
 export function AltarScreen({ result }: { result: FortuneResult }) {
@@ -26,7 +28,7 @@ export function AltarScreen({ result }: { result: FortuneResult }) {
   useEffect(() => {
     let alive = true;
     loadAltar()
-      .then((m) => alive && setAltar(() => m.DestinyAltar ?? m.default ?? null))
+      .then((m) => alive && setAltar(() => m.DestinyAltar ?? null))
       .catch(() => alive && setAltar(null));
     return () => {
       alive = false;
@@ -44,12 +46,12 @@ export function AltarScreen({ result }: { result: FortuneResult }) {
     return (
       <main className="flex min-h-0 flex-1 flex-col">
         <h1 className="sr-only">운명의 제단</h1>
-        <Altar result={result} cards={progress.cards} />
+        <Altar result={result} ownedCards={progress.cards} className="min-h-0 flex-1" />
       </main>
     );
   }
 
-  const full = progress.cards.length >= TOTAL_CARDS;
+  const full = isDeckComplete(progress.cards);
   return (
     <main className="flex min-h-0 flex-1 flex-col items-center px-3 py-2 md:px-6 md:py-3">
       <div className="flex min-h-0 w-full max-w-3xl flex-1 flex-col gap-2">
@@ -68,7 +70,7 @@ export function AltarScreen({ result }: { result: FortuneResult }) {
             {full ? "22장을 모두 모았어요. 운명 공개 연출은 곧 열려요." : "카드를 더 모을수록 운명 펼침이 풍부해져요. 지금 풀이는 언제든 볼 수 있어요."}
           </p>
           <ul className="flex max-h-32 flex-wrap justify-center gap-1 overflow-y-auto" aria-label="모은 카드">
-            {progress.cards.filter((c) => hasCard(progress, c)).map((c) => (
+            {progress.cards.map((c) => (
               <li key={c} className="rounded-full bg-card px-2 py-0.5 text-xs ring-1 ring-village-gold/60">
                 {tarotInfo(c).ko}
               </li>

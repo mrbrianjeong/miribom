@@ -8,7 +8,7 @@ import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 
 import { type JourneyAccess } from "./access";
-import { destination, nextStop, STOPS, stopState, TOTAL_CARDS, type Stop } from "./journey-model";
+import { currentStop, nextStop, STOPS, stopState, TOTAL_CARDS, type Stop } from "./journey-model";
 import { useQuestProgress } from "./use-journey";
 
 type JourneyMapProps = { access: JourneyAccess; name?: string };
@@ -62,8 +62,8 @@ function StopNode({ stop, state, enabled, index }: { stop: Stop; state: "done" |
 export function JourneyMap({ access, name }: JourneyMapProps) {
   const { progress } = useQuestProgress();
   const ready = access === "ready";
-  const here = destination(progress);
-  const following = nextStop(progress.place);
+  const here = currentStop(progress.cards);
+  const following = nextStop(here.place);
   const count = ready ? progress.cards.length : 0;
   const percent = Math.round((count / TOTAL_CARDS) * 100);
 
@@ -72,7 +72,7 @@ export function JourneyMap({ access, name }: JourneyMapProps) {
       ? { href: "/fortune", label: "로그인하고 시작하기", icon: PencilLineIcon }
       : access === "needs-input"
         ? { href: "/fortune", label: "생년월일 입력하기", icon: PencilLineIcon }
-        : { href: here.href, label: progress.place === "village" && count === 0 ? "운명 여정 시작" : `${here.label}로 이어가기`, icon: SparklesIcon };
+        : { href: here.href, label: count === 0 ? "운명 여정 시작" : `${here.label}로 이어가기`, icon: SparklesIcon };
 
   return (
     <main className="flex min-h-0 flex-1 flex-col items-center px-3 py-2 md:px-6 md:py-3">
@@ -105,7 +105,7 @@ export function JourneyMap({ access, name }: JourneyMapProps) {
             <path d={roadPath("pc")} fill="none" stroke="var(--village-gold)" strokeWidth="2" strokeDasharray="1 3" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
           </svg>
           {STOPS.map((stop, index) => (
-            <StopNode key={stop.place} stop={stop} index={index} enabled={ready} state={ready ? stopState(progress.place, stop.place) : stop.place === "village" ? "current" : "locked"} />
+            <StopNode key={stop.place} stop={stop} index={index} enabled={ready} state={ready ? stopState(progress.cards, stop.place) : stop.place === "village" ? "current" : "locked"} />
           ))}
         </div>
 

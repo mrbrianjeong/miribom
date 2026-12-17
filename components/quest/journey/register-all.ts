@@ -1,18 +1,17 @@
-// Collects the missions of every workstream in one place and registers them.
-// "@quest-optional/*" resolves to the real module once its workstream landed and to a
-// typed stand-in before that (quest-optional.mjs). A module that fails to load only
-// leaves its place without missions instead of breaking the whole journey.
+// Registers the missions of every workstream with the engine registry, in one place.
+// "@quest-optional/*" resolves to the real module once its workstream landed and to a typed
+// stand-in before that (quest-optional.mjs). A module that fails to load, or a mission the
+// registry rejects, only leaves that mission on the engine's built-in placeholder.
 
-import type { MissionDef, PlaceId } from "@/lib/quest/types";
+import { registerMission } from "@/lib/quest/registry";
+import type { MissionDef } from "@/lib/quest/types";
 
 type MissionModule = Record<string, unknown>;
 
-type Source = { key: string; places: readonly PlaceId[]; load: () => Promise<MissionModule> };
-
-const SOURCES: Source[] = [
-  { key: "castleMissions", places: ["castle", "rooftop"], load: () => import("@quest-optional/castle-missions") },
-  { key: "harborMissions", places: ["harbor"], load: () => import("@quest-optional/harbor-missions") },
-  { key: "mineMissions", places: ["mine"], load: () => import("@quest-optional/mine-missions") },
+const SOURCES: { key: string; load: () => Promise<MissionModule> }[] = [
+  { key: "castleMissions", load: () => import("@quest-optional/castle-missions") },
+  { key: "harborMissions", load: () => import("@quest-optional/harbor-missions") },
+  { key: "mineMissions", load: () => import("@quest-optional/mine-missions") },
 ];
 
 function isMissionDef(value: unknown): value is MissionDef {
@@ -22,42 +21,37 @@ function isMissionDef(value: unknown): value is MissionDef {
 }
 
 export type RegisterResult = {
-  missions: MissionDef[];
+  registered: string[];
   /** Source keys whose module was missing or failed to load. */
   missing: string[];
 };
 
-async function pushToEngineRegistry(missions: MissionDef[]): Promise<void> {
-  try {
-    const mod = (await import("@quest-optional/registry")) as { registerMission?: (m: MissionDef) => void };
-    for (const m of missions) mod.registerMission?.(m);
-  } catch {
-    // No engine registry yet: the journey keeps its own list.
-  }
-}
-
 let cached: Promise<RegisterResult> | null = null;
 
-/** Loads every mission list once and registers it with the engine registry when that exists. */
+/** Loads every mission list once and registers each mission. Safe to call from several places. */
 export function registerAllMissions(): Promise<RegisterResult> {
   cached ??= (async () => {
-    const missions: MissionDef[] = [];
+    const registered: string[] = [];
     const missing: string[] = [];
     await Promise.all(
       SOURCES.map(async (source) => {
         try {
-          const mod = await source.load();
-          const list = mod[source.key];
+          const list = (await source.load())[source.key];
           if (!Array.isArray(list)) throw new Error("no list");
-          missions.push(...list.filter(isMissionDef));
+          for (const def of list.filter(isMissionDef)) {
+            try {
+              registerMission(def);
+              registered.push(def.id);
+            } catch {
+              // The registry rejects ids that do not match quest-cards.md; keep the placeholder.
+            }
+          }
         } catch {
           missing.push(source.key);
         }
       }),
     );
-    missions.sort((a, b) => a.id.localeCompare(b.id));
-    await pushToEngineRegistry(missions);
-    return { missions, missing };
+    return { registered: registered.sort(), missing };
   })();
   return cached;
 }
