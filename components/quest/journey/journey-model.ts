@@ -1,14 +1,8 @@
 // Pure rules of the journey map: stops, unlocking and the progress record.
 // Nothing here touches the fortune values; cards only decorate and unlock the altar scene.
 
-import {
-  MAX_FAILURES_BEFORE_SKIP,
-  TAROT_IDS,
-  type MissionDef,
-  type PlaceId,
-  type QuestProgress,
-  type TarotId,
-} from "@/lib/quest/types";
+import { currentPlace, PLACE_ORDER } from "@/lib/quest/places";
+import { TAROT_IDS, type PlaceId, type TarotId } from "@/lib/quest/types";
 
 export type Stop = {
   place: PlaceId;
@@ -40,87 +34,22 @@ export function stopIndex(place: PlaceId): number {
   return STOPS.findIndex((s) => s.place === place);
 }
 
+/** The stop the player is at: the first place whose required cards are not all owned yet. */
+export function currentStop(owned: readonly TarotId[]): Stop {
+  return STOP_BY_PLACE[currentPlace(owned)];
+}
+
 export function nextStop(place: PlaceId): Stop | null {
   return STOPS[stopIndex(place) + 1] ?? null;
 }
 
 export type StopState = "done" | "current" | "locked";
 
-/** A stop is open once the journey reached it. The stop the progress points at is "current". */
-export function stopState(progressPlace: PlaceId, place: PlaceId): StopState {
-  const reached = stopIndex(progressPlace);
-  const index = stopIndex(place);
-  if (index < reached) return "done";
-  if (index === reached) return "current";
+/** Cleared places are "done", the first uncleared one is "current", everything after is "locked". */
+export function stopState(owned: readonly TarotId[], place: PlaceId): StopState {
+  const here = PLACE_ORDER.indexOf(currentPlace(owned));
+  const index = PLACE_ORDER.indexOf(place);
+  if (index < here) return "done";
+  if (index === here) return "current";
   return "locked";
-}
-
-export function emptyProgress(): QuestProgress {
-  return { version: 1, cards: [], failures: {}, place: "village", floor: 1 };
-}
-
-const PLACES = STOPS.map((s) => s.place) as readonly string[];
-
-/** Reads a stored value defensively: anything unexpected becomes a fresh start. */
-export function parseProgress(raw: string | null): QuestProgress {
-  if (!raw) return emptyProgress();
-  try {
-    const v: unknown = JSON.parse(raw);
-    if (!v || typeof v !== "object") return emptyProgress();
-    const p = v as Partial<QuestProgress>;
-    if (p.version !== 1) return emptyProgress();
-    const cards = Array.isArray(p.cards)
-      ? [...new Set(p.cards.filter((c): c is TarotId => (TAROT_IDS as readonly string[]).includes(c as string)))]
-      : [];
-    const failures: Record<string, number> = {};
-    if (p.failures && typeof p.failures === "object") {
-      for (const [k, n] of Object.entries(p.failures)) if (typeof n === "number" && n > 0) failures[k] = Math.floor(n);
-    }
-    const place = PLACES.includes(p.place as string) ? (p.place as PlaceId) : "village";
-    const floor = typeof p.floor === "number" && p.floor >= 1 && p.floor <= 6 ? (Math.floor(p.floor) as QuestProgress["floor"]) : 1;
-    const descent = p.descent === "zipline" || p.descent === "umbrella" || p.descent === "balloon" ? p.descent : undefined;
-    return { version: 1, cards, failures, place, floor, ...(descent ? { descent } : {}) };
-  } catch {
-    return emptyProgress();
-  }
-}
-
-export function hasCard(p: QuestProgress, card: TarotId): boolean {
-  return p.cards.includes(card);
-}
-
-export function recordFailure(p: QuestProgress, missionId: string): QuestProgress {
-  return { ...p, failures: { ...p.failures, [missionId]: (p.failures[missionId] ?? 0) + 1 } };
-}
-
-/** After enough failed tries the mission offers "그냥 받기". */
-export function canTakeAnyway(p: QuestProgress, missionId: string): boolean {
-  return (p.failures[missionId] ?? 0) >= MAX_FAILURES_BEFORE_SKIP;
-}
-
-/** Awards the card (once) and moves the journey forward when the place has no mission left. */
-export function completeMission(p: QuestProgress, mission: MissionDef, all: readonly MissionDef[]): QuestProgress {
-  const cards = p.cards.includes(mission.award) ? p.cards : [...p.cards, mission.award];
-  const failures = { ...p.failures };
-  delete failures[mission.id];
-  let next: QuestProgress = { ...p, cards, failures };
-  if (mission.floor && mission.place === "castle" && mission.floor >= next.floor && mission.floor < 6) {
-    next = { ...next, floor: (mission.floor + 1) as QuestProgress["floor"] };
-  }
-  const placeDone = all.filter((m) => m.place === mission.place).every((m) => next.cards.includes(m.award));
-  if (placeDone) {
-    const following = nextStop(mission.place);
-    if (following && stopIndex(following.place) > stopIndex(next.place)) next = { ...next, place: following.place };
-  }
-  return next;
-}
-
-/** Missions of one place in floor order. */
-export function missionsOf(place: PlaceId, all: readonly MissionDef[]): MissionDef[] {
-  return all.filter((m) => m.place === place).sort((a, b) => (a.floor ?? 0) - (b.floor ?? 0) || a.id.localeCompare(b.id));
-}
-
-/** The place the player should head to next: the progress stop, or the one after a finished place. */
-export function destination(p: QuestProgress): Stop {
-  return STOP_BY_PLACE[p.place];
 }

@@ -21,7 +21,7 @@ export function VillageScreen() {
   const [member, setMember] = useMember();
   const { progress } = useQuestProgress();
   // The old five castles are now floors of one castle: every gate leads there.
-  const visited = progress.place === "village" ? NONE : new Set(["library", "market", "garden", "observatory", "palace"]);
+  const visited = progress.cards.length === 0 ? NONE : new Set(["library", "market", "garden", "observatory", "palace"]);
 
   return (
     <main className="flex min-h-0 flex-1 flex-col items-center px-3 py-2 md:px-6 md:py-3">

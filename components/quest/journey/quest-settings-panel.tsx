@@ -4,7 +4,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import type { QuestSettings } from "@/lib/quest/types";
 
-import { useQuestSettings } from "./use-quest-settings";
+import { useQuestProgress } from "./use-journey";
 
 const OPTIONS: { key: keyof QuestSettings; label: string; hint: string }[] = [
   { key: "easyMode", label: "쉬운 모드", hint: "미션이 처음부터 쉽게 시작해요." },
@@ -15,13 +15,13 @@ const OPTIONS: { key: keyof QuestSettings; label: string; hint: string }[] = [
 
 /** Game options of the journey, kept in this browser only. */
 export function QuestSettingsPanel() {
-  const [settings, set] = useQuestSettings();
+  const { settings, ready, updateSettings: set } = useQuestProgress();
   return (
     <fieldset className="flex flex-col gap-3">
       <legend className="mb-1 text-sm font-medium">여정 게임 옵션</legend>
       {OPTIONS.map((o) => (
         <div key={o.key} className="flex items-start gap-2">
-          <Checkbox id={`quest-${o.key}`} checked={settings[o.key]} onCheckedChange={(v) => set({ [o.key]: v === true })} className="mt-0.5" />
+          <Checkbox id={`quest-${o.key}`} checked={ready && settings[o.key]} onCheckedChange={(v) => set({ [o.key]: v === true })} className="mt-0.5" />
           <Label htmlFor={`quest-${o.key}`} className="flex flex-col items-start gap-0.5">
             <span>{o.label}</span>
             <span className="text-xs font-normal text-muted-foreground">{o.hint}</span>

@@ -8,7 +8,9 @@ import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 import { TAROT_IDS } from "@/lib/quest/types";
 
-import { hasCard, TOTAL_CARDS } from "./journey-model";
+import { hasCard } from "@/lib/quest/progress";
+
+import { TOTAL_CARDS } from "./journey-model";
 import { tarotInfo } from "./tarot-info";
 import { useQuestProgress } from "./use-journey";
 

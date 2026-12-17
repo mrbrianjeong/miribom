@@ -14,9 +14,8 @@ const root = path.dirname(fileURLToPath(import.meta.url));
 /** alias name -> where the real module lives, without extension. */
 const REAL = {
   "castle-missions": "components/quest/castle/missions",
-  "harbor-missions": "components/quest/harbor/missions",
-  "mine-missions": "components/quest/mine/missions",
-  registry: "lib/quest/registry",
+  "harbor-missions": "components/quest/harbor",
+  "mine-missions": "components/quest/mine",
   "destiny-altar": "components/quest/destiny/destiny-altar",
 };
 
