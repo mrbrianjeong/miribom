@@ -50,11 +50,11 @@ describe("크레딧 소진 동작", () => {
   test("성공하면 한 번 차감하고 남은 횟수를 돌려준다", async () => {
     const db = fakeDb();
     const res = await runPremiumReading({ supabase: db.client, facts, character, generate: ok });
-    expect(res).toMatchObject({ status: "ok", remaining: 9, character: { id: "somi" } });
+    expect(res).toMatchObject({ status: "ok", source: "ai", remaining: 9, character: { id: "somi" } });
     expect(db.row.used).toBe(1);
   });
 
-  test("LLM이 실패하면 차감하지 않고 예약을 풀어 준다", async () => {
+  test("LLM이 실패하면 준비된 낭독을 주고, 차감하지 않고 예약을 풀어 준다", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     const db = fakeDb();
     const res = await runPremiumReading({
@@ -65,7 +65,8 @@ describe("크레딧 소진 동작", () => {
         throw new PremiumGenerationError("upstream");
       },
     });
-    expect(res).toEqual({ status: "unavailable" });
+    expect(res).toMatchObject({ status: "ok", source: "prepared", remaining: 10, character: { id: "somi" } });
+    expect(res.status === "ok" && res.sections.flatMap((s) => s.lines).join(" ")).toContain(facts.annual.summary);
     expect(db.row).toMatchObject({ used: 0, token: null });
   });
 
