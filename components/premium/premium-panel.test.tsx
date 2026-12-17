@@ -47,7 +47,7 @@ describe("PremiumPanel", () => {
     fireEvent.click(screen.getByRole("radio", { name: /원이/ }));
     fireEvent.click(screen.getByRole("button", { name: "프리미엄 풀이 듣기" }));
     expect(request).toHaveBeenCalledWith(source, "woni");
-    expect(await screen.findByRole("status")).toHaveTextContent("풀이를 읽을 준비");
+    expect(await screen.findByRole("status")).toHaveTextContent("풀이를 차근차근 펼치고 있어요");
 
     resolve(ok);
     const dialog = await screen.findByRole("dialog");
@@ -72,8 +72,8 @@ describe("PremiumPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "프리미엄 풀이 듣기" }));
 
     const dialog = await screen.findByRole("dialog");
-    expect(await within(dialog).findByText("지금은 읽어 드리지 못했어요")).toBeInTheDocument();
-    expect(within(dialog).getByText(/횟수는 쓰지 않았어요/)).toBeInTheDocument();
+    expect(await within(dialog).findByText(/지금은 풀이를 읽어 드리지 못했어요/)).toBeInTheDocument();
+    expect(within(dialog).getByText("횟수는 쓰지 않았어요")).toBeInTheDocument();
 
     fireEvent.click(within(dialog).getByRole("button", { name: "다시 시도" }));
     await waitFor(() => expect(within(screen.getByRole("dialog")).getByText("남은 횟수 6회")).toBeInTheDocument());
@@ -84,7 +84,17 @@ describe("PremiumPanel", () => {
     const request = vi.fn().mockResolvedValue({ status: "exhausted" });
     render(<PremiumPanel source={source} credits={{ granted: 10, remaining: 1 }} onRemainingChange={onRemainingChange} request={request} />);
     fireEvent.click(screen.getByRole("button", { name: "프리미엄 풀이 듣기" }));
-    expect(await screen.findByText("프리미엄 횟수를 모두 썼어요")).toBeInTheDocument();
+    expect(await screen.findByText(/프리미엄 횟수를 모두 썼어요/)).toBeInTheDocument();
     expect(onRemainingChange).toHaveBeenCalledWith(0);
+  });
+
+  test("읽을 문장이 없을 때는 오류가 아니라 차분한 안내로 보여 준다", async () => {
+    const request = vi.fn().mockResolvedValue({ status: "no-content" });
+    render(<PremiumPanel source={source} credits={{ granted: 10, remaining: 7 }} onRemainingChange={() => undefined} request={request} />);
+    fireEvent.click(screen.getByRole("button", { name: "프리미엄 풀이 듣기" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(await within(dialog).findByText(/아직 읽어 드릴 풀이가 준비되지 않았어요/)).toBeInTheDocument();
+    expect(within(dialog).getByText("횟수는 쓰지 않았어요")).toBeInTheDocument();
+    expect(within(dialog).queryByRole("button", { name: "다시 시도" })).not.toBeInTheDocument();
   });
 });
