@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { SparklesIcon } from "lucide-react";
+import { BotIcon, ShieldCheckIcon, SparklesIcon, TicketIcon } from "lucide-react";
 
 import { requestPremiumReading, type PremiumSource } from "@/app/fortune/premium-actions";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { DEFAULT_CHARACTER_ID, listCharacters } from "@/lib/premium/characters";
-import type { PremiumCredits } from "@/lib/premium/credits";
+import { FREE_CREDITS, type PremiumCredits } from "@/lib/premium/credits";
 import type { PremiumReadingResponse } from "@/lib/premium/service";
 
 import { CharacterAvatar } from "./character-avatar";
@@ -30,6 +30,40 @@ type Props = {
 };
 
 const characters = listCharacters();
+
+/** What the premium reading is, what a credit buys and what is (not) sent to the AI. */
+function PremiumGuide({ granted }: { granted: number }) {
+  const items = [
+    {
+      icon: BotIcon,
+      title: "이렇게 읽어 줘요",
+      body: "무료 풀이에서 이미 계산된 결과를 안내 친구가 말투만 바꿔 읽어 줘요. 새로운 운세를 만들지 않고, 없는 숫자나 날짜도 덧붙이지 않아요. AI가 만든 가상 낭독이라 실제 인물의 말이 아니에요.",
+    },
+    {
+      icon: TicketIcon,
+      title: "횟수는 이렇게 써요",
+      body: `가입하면 ${granted}회를 받아요. 한 번 들을 때 1회를 쓰고, 풀이를 만들지 못하면 쓰지 않아요. 풀이는 저장되지 않아서 다시 들으려면 1회를 써요. 횟수를 다 써도 무료 풀이는 계속 볼 수 있어요.`,
+    },
+    {
+      icon: ShieldCheckIcon,
+      title: "개인정보는 보내지 않아요",
+      body: "이름, 생년월일, 태어난 시각, 태어난 곳은 AI에 보내지 않고, 지인 결과의 입력도 저장하지 않아요. 저장하는 건 사용한 횟수와 시각뿐이에요.",
+    },
+  ];
+  return (
+    <div className="flex flex-col gap-3 rounded-xl bg-white/70 p-3 ring-1 ring-village-gold/60 md:grid md:grid-cols-3 md:gap-4 md:p-4">
+      {items.map(({ icon: Icon, title, body }) => (
+        <section key={title} className="flex flex-col gap-1">
+          <h3 className="flex items-center gap-1.5 text-sm font-semibold">
+            <Icon aria-hidden className="size-4 shrink-0 text-village-plum" />
+            {title}
+          </h3>
+          <p className="break-keep text-sm/relaxed text-foreground/80">{body}</p>
+        </section>
+      ))}
+    </div>
+  );
+}
 
 export function PremiumPanel({ source, credits, onRemainingChange, request = requestPremiumReading }: Props) {
   const [characterId, setCharacterId] = useState(DEFAULT_CHARACTER_ID);
@@ -86,6 +120,8 @@ export function PremiumPanel({ source, credits, onRemainingChange, request = req
             계산된 올해 운세를 안내 친구가 말투만 바꿔 읽어 줘요. 재미로 보는 운세예요.
           </p>
         </div>
+
+        <PremiumGuide granted={credits?.granted ?? FREE_CREDITS} />
 
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-2 text-sm font-medium">읽어 줄 친구</legend>

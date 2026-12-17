@@ -97,4 +97,14 @@ describe("PremiumPanel", () => {
     expect(within(dialog).getByText("횟수는 쓰지 않았어요")).toBeInTheDocument();
     expect(within(dialog).queryByRole("button", { name: "다시 시도" })).not.toBeInTheDocument();
   });
+
+  test("프리미엄 풀이가 무엇이고 횟수와 개인정보를 어떻게 다루는지 설명한다", () => {
+    render(<PremiumPanel source={source} credits={{ granted: 10, remaining: 7 }} onRemainingChange={() => undefined} />);
+    expect(screen.getByRole("heading", { name: "이렇게 읽어 줘요" })).toBeInTheDocument();
+    expect(screen.getByText(/말투만 바꿔 읽어 줘요. 새로운 운세를 만들지 않고/)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "횟수는 이렇게 써요" })).toBeInTheDocument();
+    expect(screen.getByText(/가입하면 10회를 받아요/)).toBeInTheDocument();
+    expect(screen.getByText(/풀이를 만들지 못하면 쓰지 않아요/)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "개인정보는 보내지 않아요" })).toBeInTheDocument();
+  });
 });
