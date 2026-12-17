@@ -1,0 +1,63 @@
+"use client";
+
+import { useState } from "react";
+
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+
+import { FortuneInputForm, type FortuneSubmitResult } from "./fortune-input-form";
+import { FortuneResultView } from "./fortune-result-view";
+import type { FortuneInput, FortuneResultState } from "./types";
+import type { FortuneInputDraft } from "./validate-input";
+
+type ReadyState = Extract<FortuneResultState, { status: "ready" }>;
+
+type FortuneFlowProps = {
+  today: string;
+  onSubmit: (input: FortuneInput) => Promise<FortuneSubmitResult>;
+  defaultValues?: Partial<FortuneInputDraft>;
+};
+
+/**
+ * Input page body. Results the server does not persist (acquaintance, or a
+ * failed self save) live only in this component's state, so leaving the page
+ * drops them.
+ */
+export function FortuneFlow({ today, onSubmit, defaultValues }: FortuneFlowProps) {
+  const [result, setResult] = useState<ReadyState | null>(null);
+
+  if (result) {
+    return (
+      <FortuneResultView
+        state={result}
+        onRestart={() => {
+          setResult(null);
+          window.scrollTo({ top: 0 });
+        }}
+      />
+    );
+  }
+
+  return (
+    <main className="flex flex-1 justify-center px-4 py-8 md:py-12">
+      <Card className="w-full max-w-md">
+        <CardHeader>
+          <CardTitle className="text-lg">2027년 정미년 신년 운세</CardTitle>
+          <CardDescription>
+            태어난 날과 시간으로 사주를 계산해 한 해의 흐름을 풀어 드려요. 재미로 보는 운세예요.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <FortuneInputForm
+            today={today}
+            onSubmit={onSubmit}
+            defaultValues={defaultValues}
+            onResult={(state) => {
+              setResult(state);
+              window.scrollTo({ top: 0 });
+            }}
+          />
+        </CardContent>
+      </Card>
+    </main>
+  );
+}
