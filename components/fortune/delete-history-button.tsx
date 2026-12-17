@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Trash2Icon } from "lucide-react";
 
 import { deleteSelfFortune } from "@/app/fortune/actions";
+import { clearJourneyProgress } from "@/components/quest/journey/use-journey";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -17,6 +18,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 
+// The old village collection, kept only so deleting a record also clears it.
 const VILLAGE_STORAGE_KEY = "miribom:village:v1";
 
 export function DeleteHistoryButton() {
@@ -35,6 +37,7 @@ export function DeleteHistoryButton() {
       }
       try {
         window.localStorage.removeItem(VILLAGE_STORAGE_KEY);
+        clearJourneyProgress();
       } catch {
         // Storage may be unavailable; the saved input is already gone.
       }
