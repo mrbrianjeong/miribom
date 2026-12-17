@@ -10,7 +10,7 @@ export const RESULT_NAV_ITEMS = [
   { id: "zodiac", label: "띠" },
 ] as const;
 
-const linkClass = "rounded-md px-3 py-1.5 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground";
+const linkClass = "rounded-md px-3 py-1.5 max-md:py-2.5 text-xs max-md:text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground";
 
 /** Phone: sticky chip row under the header. PC: sticky side list. Same links, same order. */
 export function ResultNav() {
