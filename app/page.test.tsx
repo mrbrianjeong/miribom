@@ -1,14 +1,22 @@
 import { render, screen } from "@testing-library/react";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 
 import Home from "@/app/page";
 
-test("홈 화면은 신년 운세 소개와 운세 보기 링크를 보여준다", () => {
-  render(<Home />);
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => ({ auth: { getClaims: async () => ({ data: null }) } }),
+}));
 
-  expect(screen.getByRole("heading", { level: 1, name: /신년 운세, 미리봄/ })).toBeInTheDocument();
-  const links = screen.getAllByRole("link", { name: /운세 보/ });
-  expect(links.length).toBeGreaterThanOrEqual(2);
-  for (const link of links) expect(link).toHaveAttribute("href", "/fortune");
-  expect(screen.getByText("재미로 보는 운세")).toBeInTheDocument();
+test("로그인 전 홈은 여정 지도, 카드 0/22장, 시작 버튼과 재미 안내를 보여준다", async () => {
+  render(await Home());
+
+  expect(screen.getByRole("heading", { level: 1, name: "미리봄 운명 여정" })).toBeInTheDocument();
+  expect(screen.getByText("타로 카드 0/22장")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: /로그인하고 시작하기/ })).toHaveAttribute("href", "/fortune");
+  expect(screen.getByRole("link", { name: /도감/ })).toHaveAttribute("href", "/journey/album");
+  expect(screen.getByText(/재미로 보는 운세예요/)).toBeInTheDocument();
+  // 길 위의 여섯 곳이 모두 보인다.
+  for (const label of ["마을", "성 6층", "옥상", "항구", "광산", "운명의 제단"]) {
+    expect(screen.getByLabelText(new RegExp(`^${label}`))).toBeInTheDocument();
+  }
 });

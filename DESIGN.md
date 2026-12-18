@@ -45,9 +45,18 @@ Source: `components/ui`. Update this section when it changes.
 - `Table`
 - `Toggle`, `ToggleGroup`
 
+## Layout rule: no page scroll
+
+모든 화면은 `100dvh` 안에 들어가고 문서(`html`, `body`)는 스크롤하지 않는다(`app/layout.tsx`의 `h-dvh overflow-hidden`). 내용이 많으면 `components/pager.tsx`의 한 장씩 넘김(이전·다음, 스와이프, 방향키)이나 탭으로 나눈다. 안쪽 패널의 `overflow-y-auto`는 아주 낮은 화면을 위한 안전장치일 뿐, 설계의 기본이 아니다. 모바일 하단 탭바는 흐름 안에 둔다(`fixed` 아님).
+
+## Mini games
+
+카드는 미니게임에 성공해야 받는다(`lib/game/*` 순수 로직, `components/game/*` 화면, 카드별 게임은 `village-data.ts`의 `GAME_OF_CARD`). 게임은 마우스, 터치, 키보드(Space/Enter)로 모두 되어야 하고, 실패는 무한 재도전이며 `SKIP_AFTER_FAILS`번 실패하면 "그냥 받기"가 열린다. 일반 풀이(결과 목록)는 게임과 무관하게 항상 보인다.
+
 ## Rejected patterns
 
 - Rebuilding Button, Field, Card, Dialog and other stock UI as custom markup → [ui-composition](docs/decisions/ui-composition.md)
+- 홈은 마을→성 6층→옥상→항구→광산→제단 길을 한 화면에 보여 주는 여정 지도다(`components/quest/journey/*`). 3D 들판(`components/game/world3d-view.tsx`)은 `/journey/village`에서 쓰고, 카드·패널은 `--village-*` 팔레트 토큰과 shadcn 컴포넌트, 의미 토큰으로 만든다. 모달은 `components/ui/dialog.tsx`를 쓴다. 에셋 출처는 [game-assets](docs/game-assets.md).
 - Per-screen arbitrary colors instead of semantic tokens → [ui-composition](docs/decisions/ui-composition.md)
 - Latin-first fonts (Inter, Geist) for body text → [typography](docs/decisions/typography.md)
 - Loading Pretendard as a single full woff2 file → [typography](docs/decisions/typography.md)

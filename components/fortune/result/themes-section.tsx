@@ -3,16 +3,28 @@ import { BriefcaseIcon, HeartIcon, type LucideIcon, SproutIcon, UsersIcon, Walle
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 
+import { ReadingText } from "../reading-text";
 import type { Theme, ThemeReading } from "../types";
 import { ResultSection } from "./result-section";
 
-const THEME_ICON: Record<Theme, LucideIcon> = {
+export const THEME_ICON: Record<Theme, LucideIcon> = {
   연애: HeartIcon,
   커리어: BriefcaseIcon,
   재물: WalletIcon,
   관계: UsersIcon,
   자기계발: SproutIcon,
 };
+
+/** Paragraphs of one theme (no card chrome), shared by the list and the village cards. */
+export function ThemeParagraphs({ reading }: { reading: ThemeReading }) {
+  return (
+    <div className="flex flex-col gap-2">
+      {reading.paragraphs.map((paragraph, i) => (
+        <ReadingText key={i} text={paragraph} />
+      ))}
+    </div>
+  );
+}
 
 export function ThemesSection({ themes }: { themes: ThemeReading[] }) {
   return (
@@ -28,12 +40,8 @@ export function ThemesSection({ themes }: { themes: ThemeReading[] }) {
                   {reading.theme}
                 </CardTitle>
               </CardHeader>
-              <CardContent className="flex flex-col gap-2">
-                {reading.paragraphs.map((paragraph, i) => (
-                  <p key={i} className="text-sm/relaxed">
-                    {paragraph}
-                  </p>
-                ))}
+              <CardContent>
+                <ThemeParagraphs reading={reading} />
               </CardContent>
               {reading.basis.length > 0 && (
                 <CardFooter className="flex flex-wrap gap-1.5">

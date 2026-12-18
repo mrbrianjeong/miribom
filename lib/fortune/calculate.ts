@@ -6,16 +6,11 @@ import { toBirthInput, toFortuneResult } from "./engine-adapter";
 export type FortuneCalculation = { ok: true; result: FortuneResult } | { ok: false; error: string };
 
 /**
- * Sentences reviewed only by AI stay hidden unless SAJU_ALLOW_AI_REVIEWED=true
- * (development only, docs/decisions/interpretation-content.md).
+ * The general reading always shows. There is no human-approval step: AI-reviewed
+ * sentences are used directly (docs/decisions/interpretation-content.md, 2026-12-17 update).
  */
-function allowAiReviewed(): boolean {
-  return process.env.SAJU_ALLOW_AI_REVIEWED === "true";
-}
-
-/** Runs the engine for one subject. Never logs the input (acquaintance data must not persist). */
 export function calculateFortune(input: FortuneInput): FortuneCalculation {
-  const result = calculateSaju(toBirthInput(input), { allowAiReviewed: allowAiReviewed() });
+  const result = calculateSaju(toBirthInput(input), { allowAiReviewed: true });
   if (!result.ok) return { ok: false, error: result.error.message };
   return { ok: true, result: toFortuneResult(result.value, { type: input.subject, name: input.name }) };
 }

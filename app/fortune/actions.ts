@@ -1,5 +1,6 @@
 'use server'
 
+import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
 import type { FortuneSubmitResult } from '@/components/fortune/fortune-input-form'
@@ -61,4 +62,18 @@ export async function submitFortune(raw: FortuneInput): Promise<FortuneSubmitRes
     return { state: { status: 'ready', result: calculation.result, save: 'failed' } }
   }
   redirect('/fortune/result')
+}
+
+/** Deletes the signed-in user's saved fortune input (and so the history entry). */
+export async function deleteSelfFortune(): Promise<{ ok: boolean }> {
+  const supabase = await createClient()
+  const { data } = await supabase.auth.getClaims()
+  const userId = data?.claims?.sub
+  if (!userId) return { ok: false }
+
+  const { error } = await supabase.from('self_fortune_inputs').delete().eq('user_id', userId)
+  if (error) return { ok: false }
+
+  revalidatePath('/fortune', 'layout')
+  return { ok: true }
 }

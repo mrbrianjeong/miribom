@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { Geist_Mono } from "next/font/google";
+import { Suspense } from "react";
 // Pretendard dynamic subset: Korean glyphs load per unicode-range chunk instead of one ~2MB file.
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import "./globals.css";
 import { SiteHeader } from "@/components/site-header";
+import { ViewShell } from "@/components/view-shell";
 import { cn } from "@/lib/utils";
 
 const geistMono = Geist_Mono({
@@ -22,9 +24,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="ko"
       className={cn("h-full", "antialiased", geistMono.variable, "font-sans")}
     >
-      <body className="min-h-full flex flex-col">
-        <SiteHeader />
-        {children}
+      <head>
+        {/* Display face for the 미리BOM wordmark only. `text=` makes Google send just those glyphs (a few KB). */}
+        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&text=%EB%AF%B8%EB%A6%ACBOM&display=swap" />
+      </head>
+      <body className="flex h-dvh flex-col overflow-hidden">
+        <Suspense>
+          <ViewShell header={<SiteHeader />}>{children}</ViewShell>
+        </Suspense>
       </body>
     </html>
   );

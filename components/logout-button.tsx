@@ -17,7 +17,7 @@ export function LogoutButton() {
   }
 
   return (
-    <Button variant="ghost" size="sm" onClick={logout}>
+    <Button variant="ghost" size="sm" onClick={logout} className="max-md:h-11 max-md:px-3 max-md:text-sm">
       로그아웃
     </Button>
   )

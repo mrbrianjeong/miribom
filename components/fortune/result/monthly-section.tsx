@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 
+import { ReadingText } from "../reading-text";
 import type { MonthlyFortune } from "../types";
 import { ResultSection } from "./result-section";
 
@@ -10,6 +11,32 @@ function shortDateTime(value: string): string {
   return `${Number(month)}/${Number(day)}${time ? ` ${time}` : ""}`;
 }
 
+export function MonthlyBody({ months, columns = true }: { months: MonthlyFortune[]; columns?: boolean }) {
+  return (
+    <ol className={columns ? "grid gap-3 sm:grid-cols-2 sm:gap-x-6 sm:gap-y-4" : "grid gap-3"}>
+      {months.map((month) => (
+        <li
+          key={month.startsAt}
+          className="flex flex-col gap-1.5 rounded-lg border p-3 sm:rounded-none sm:border-0 sm:border-b sm:p-0 sm:pb-4 sm:[&:nth-last-child(-n+2)]:border-0"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-base font-semibold" lang="zh-Hant">
+              {month.ganZhi}
+            </span>
+            <span className="text-xs text-muted-foreground">
+              {shortDateTime(month.startsAt)} – {shortDateTime(month.endsAt)}
+            </span>
+            <Badge variant="secondary" className="ml-auto">
+              {month.tenGod}
+            </Badge>
+          </div>
+          <ReadingText text={month.text} />
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 export function MonthlySection({ months }: { months: MonthlyFortune[] }) {
   return (
     <ResultSection
@@ -17,24 +44,7 @@ export function MonthlySection({ months }: { months: MonthlyFortune[] }) {
       title="12개월 월운"
       description="달은 절기가 들어오는 시각에 바뀌어요. 그래서 양력 1일과 시작일이 달라요."
     >
-      <ol className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
-        {months.map((month) => (
-          <li key={month.startsAt} className="flex flex-col gap-1.5 border-b pb-4 last:border-0 sm:[&:nth-last-child(2)]:border-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-base font-semibold" lang="zh-Hant">
-                {month.ganZhi}
-              </span>
-              <span className="text-xs text-muted-foreground">
-                {shortDateTime(month.startsAt)} – {shortDateTime(month.endsAt)}
-              </span>
-              <Badge variant="secondary" className="ml-auto">
-                {month.tenGod}
-              </Badge>
-            </div>
-            <p className="text-sm/relaxed">{month.text}</p>
-          </li>
-        ))}
-      </ol>
+      <MonthlyBody months={months} />
     </ResultSection>
   );
 }
