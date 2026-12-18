@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeftIcon, FlameIcon, FootprintsIcon, ScrollTextIcon } from "lucide-react";
+import { ArrowLeftIcon, FlameIcon, FootprintsIcon, Gamepad2Icon, ScrollTextIcon } from "lucide-react";
 
 import { useMember } from "@/components/game/use-member";
 import { World3DView } from "@/components/game/world3d-view";
@@ -33,9 +33,13 @@ export function VillageScreen() {
             여정 지도
           </Link>
           <h1 className="font-heading text-lg font-semibold">미리봄 마을</h1>
+          <Link href="/journey/play" className={buttonVariants({ variant: "outline", size: "sm" }) + " ml-auto h-9"}>
+            <Gamepad2Icon data-icon="inline-start" />
+            놀이터
+          </Link>
           {/* 바보(fool) 카드는 마을의 선택 미션에서만 나온다. 받기 전까지 입구에 둔다. */}
           {!hasCard(progress, "fool") && (
-            <Link href="/journey/mission/village-start" className={buttonVariants({ variant: "outline", size: "sm" }) + " ml-auto h-9"}>
+            <Link href="/journey/mission/village-start" className={buttonVariants({ variant: "outline", size: "sm" }) + " h-9"}>
               <FlameIcon data-icon="inline-start" />
               출발의 등불
             </Link>
