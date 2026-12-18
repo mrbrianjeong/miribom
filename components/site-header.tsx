@@ -22,8 +22,14 @@ export async function SiteHeader() {
             {isSignedIn ? (
               <>
                 {/* PC: 상단 메뉴. 모바일은 하단 탭바가 같은 역할을 한다. */}
-                <Link href="/fortune" className={buttonVariants({ variant: 'ghost', size: 'sm' }) + ' max-md:hidden'}>
-                  신년 운세
+                <Link href="/" className={buttonVariants({ variant: 'ghost', size: 'sm' }) + ' max-md:hidden'}>
+                  운명 여정
+                </Link>
+                <Link href="/fortune/result" className={buttonVariants({ variant: 'ghost', size: 'sm' }) + ' max-md:hidden'}>
+                  내 풀이
+                </Link>
+                <Link href="/journey/album" className={buttonVariants({ variant: 'ghost', size: 'sm' }) + ' max-md:hidden'}>
+                  도감
                 </Link>
                 <Link
                   href="/fortune/history"
