@@ -1,7 +1,6 @@
 // Static layout and copy of the village. No fortune values live here: cards read
 // them from the engine result. Guides live in guides.ts.
 
-import type { GameId } from "../game/types";
 import { GUIDE_BY_ID, type GuideInfo } from "./guides";
 
 export type VillageAccess = "guest" | "needs-input" | "ready";
@@ -203,16 +202,3 @@ export const ROOM_ART: Partial<Record<BuildingId, { src: string; alt: string }>>
   home: { src: "/game/scenes/room-home.webp", alt: "아늑한 나의 집 안" },
 };
 
-/** The mini game that hands out each card. Games repeat across cards, with a different title and tarot picture each time. */
-export const GAME_OF_CARD: Record<CardId, GameId> = {
-  natal: "flappy",
-  annual: "flappy",
-  love: "flappy",
-  luck: "catch",
-  wealth: "catch",
-  growth: "catch",
-  career: "whack",
-  relations: "whack",
-  months: "stack",
-  zodiac: "stack",
-};
