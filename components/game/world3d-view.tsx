@@ -612,7 +612,10 @@ export function World3DView({ visited, onEnter, names, paused = false, member, o
       const rz = -Math.sin(yaw);
       const jump = jumpQueued.current || keys.has(" ");
       jumpQueued.current = false;
-      walker = stepWalker(walker, { mx: fx * up + rx * right, mz: fz * up + rz * right, jump }, dt);
+      const mx = fx * up + rx * right;
+      const mz = fz * up + rz * right;
+      const moveAmount = Math.min(1, Math.hypot(mx, mz));
+      walker = stepWalker(walker, { mx, mz, jump }, dt);
       if (walker.splashed) {
         splashUntil = t + 2.2;
         setHudNote("앗, 물에 빠졌어요! 다리를 건너거나 점프로 건너 보세요");
@@ -621,16 +624,16 @@ export function World3DView({ visited, onEnter, names, paused = false, member, o
         setHudNote("");
       }
 
-      // Cut-out pose: follows the chosen member, turns toward the side you walk to and keeps its shadow on the floor.
+      // The figure follows the chosen member, turns to face where it walks and keeps its shadow on the floor.
       sheep.setMember(memberRef.current);
-      sheep.animate(dt, { speed: walker.moving && walker.grounded ? 1 : 0, air: !walker.grounded, accessory: walker.grounded ? "none" : "umbrella" });
+      sheep.animate(dt, { speed: walker.moving && walker.grounded ? moveAmount : 0, air: !walker.grounded, accessory: walker.grounded ? "none" : "umbrella" });
       if (right > 0.2) sheep.setFlip(1);
       else if (right < -0.2) sheep.setFlip(-1);
       sheep.setDrop(Math.max(0, walker.y - standingHeight(walker.x, walker.z, walker.y)));
       sheep.group.position.set(walker.x, walker.y, walker.z);
       let dy = walker.yaw - sheep.group.rotation.y;
       dy = Math.atan2(Math.sin(dy), Math.cos(dy));
-      if (walker.moving) sheep.group.rotation.y += dy * Math.min(1, dt * 14);
+      if (walker.moving) sheep.group.rotation.y += dy * Math.min(1, dt * 10);
       const swing = walker.moving && walker.grounded ? Math.sin(t * 14) * 0.7 : walker.grounded ? 0 : 0.5;
       sheep.legs.forEach((l, i) => (l.rotation.x = i % 3 === 0 ? swing : -swing));
       const stretch = walker.grounded ? 1 : 1.12;
@@ -777,6 +780,7 @@ export function World3DView({ visited, onEnter, names, paused = false, member, o
 
     return () => {
       cancelAnimationFrame(raf);
+      sheep.dispose();
       ro.disconnect();
       el.removeEventListener("wheel", wheel);
       el.removeEventListener("pointerdown", down);
