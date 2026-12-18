@@ -251,7 +251,11 @@ export function CastleWalk({ floor, locked, done, reducedMotion, onMission, onFl
       } else if (!look) {
         look = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), acc: 0 };
       } else return;
-      el.setPointerCapture(e.pointerId);
+      try {
+        el.setPointerCapture(e.pointerId);
+      } catch {
+        // The pointer may already be gone (fast taps); the drag still works without capture.
+      }
     };
     const onMove = (e: PointerEvent) => {
       if (e.pointerId === stickId) {
