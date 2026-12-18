@@ -29,7 +29,7 @@ describe("DestinyReveal", () => {
     const place = () => fireEvent.click(screen.getByRole("button", { name: /카드 올리기/ }));
     place();
     place();
-    const empty = screen.getByRole("list", { name: "제단의 열 칸" }).querySelectorAll("svg[aria-label='아직 만나지 못한 카드']");
+    const empty = screen.getByRole("list", { name: "제단의 열 칸" }).querySelectorAll("[aria-label='아직 만나지 못한 카드']");
     expect(empty).toHaveLength(8);
   });
 });
