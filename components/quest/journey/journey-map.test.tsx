@@ -74,3 +74,8 @@ test("바보 카드를 받기 전에는 출발의 등불 입구가 보이고, �
   expect(await screen.findByText("타로 카드 1/22장")).toBeInTheDocument();
   expect(screen.queryByRole("link", { name: "출발의 등불" })).not.toBeInTheDocument();
 });
+
+test("로그인한 사람은 홈에서 놀이터로 갈 수 있다", () => {
+  render(<JourneyMap access="ready" name="가온" />);
+  expect(screen.getByRole("link", { name: "놀이터" })).toHaveAttribute("href", "/journey/play");
+});

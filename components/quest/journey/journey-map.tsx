@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BookOpenIcon, FlameIcon, PencilLineIcon, ScrollTextIcon, SparklesIcon } from "lucide-react";
+import { BookOpenIcon, FlameIcon, Gamepad2Icon, PencilLineIcon, ScrollTextIcon, SparklesIcon } from "lucide-react";
 
 import { useMember } from "@/components/game/use-member";
 import { World3DView } from "@/components/game/world3d-view";
@@ -84,6 +84,12 @@ export function JourneyMap({ access, name }: JourneyMapProps) {
             <Link href="/journey/mission/village-start" aria-label="출발의 등불" className={buttonVariants({ variant: "outline", size: "sm" }) + " h-9 shrink-0"}>
               <FlameIcon data-icon="inline-start" />
               <span className="hidden sm:inline">출발의 등불</span>
+            </Link>
+          )}
+          {ready && (
+            <Link href="/journey/play" aria-label="놀이터" className={buttonVariants({ variant: "outline", size: "sm" }) + " h-9 shrink-0"}>
+              <Gamepad2Icon data-icon="inline-start" />
+              <span className="hidden sm:inline">놀이터</span>
             </Link>
           )}
           <Link href="/journey/album" className={buttonVariants({ variant: "outline", size: "sm" }) + " h-9 shrink-0"}>
