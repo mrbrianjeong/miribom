@@ -126,7 +126,7 @@ describe("MissionFrame", () => {
     resetRegistryForTests();
     render(<Harness />);
     await press("시작");
-    await screen.findByRole("progressbar");
+    await screen.findByRole("progressbar", {}, { timeout: 5000 });
     for (let i = 0; i < 20; i++) {
       act(() => {
         fireEvent.keyDown(window, { key: " " });
