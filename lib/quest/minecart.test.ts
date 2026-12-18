@@ -181,23 +181,41 @@ describe("점프", () => {
     expect(attempt(0.2, MC.vMin).stats.falls).toBe(0);
   });
 
-  it("버퍼 0.35초: 체공 중 마지막 0.35초 안에 누른 점프는 착지 직후 이어진다", () => {
+  it("헛점프(구멍 없는 점프)는 착지 뒤 0.55초 쉬어야 다시 뛴다: 짧은 버퍼는 그 사이 사라진다", () => {
     const flatLayout = layoutTrack({ id: "MC1", title: "t", checkpointSegments: [], segments: [{ kind: "flat", length: 80 }, { kind: "exit", length: 5 }] });
     let s = initState(flatLayout, normal);
     s = step(flatLayout, normal, s, { tilt: 0, acts: 1, hold: false });
-    expect(s.air).toBeGreaterThan(0);
-    let jumps = s.stats.jumps;
+    expect(s.wild).toBe(true);
+    const jumps = s.stats.jumps;
     let t = 0;
-    while (s.air > 0.3 && t < 2) {
+    while (s.air > 0.1 && t < 2) {
       s = step(flatLayout, normal, s, NO_INPUT);
       t += MC.dt;
     }
-    // 착지 0.3초 전에 누름 → 쿨다운 이후 다시 뜬다
     s = step(flatLayout, normal, s, { tilt: 0, acts: 1, hold: false });
     expect(s.buffer).toBeGreaterThan(0);
     for (let i = 0; i < 60; i++) s = step(flatLayout, normal, s, NO_INPUT);
+    // 착지 뒤 경직이 버퍼보다 길어서 이어지지 않는다
+    expect(s.stats.jumps).toBe(jumps);
+    // 경직이 끝난 뒤에 누르면 바로 뜬다
+    s = step(flatLayout, normal, s, { tilt: 0, acts: 1, hold: false });
     expect(s.stats.jumps).toBe(jumps + 1);
-    jumps = s.stats.jumps;
+  });
+
+  it("구멍 앞의 알맞은 점프는 헛점프가 아니어서 짧은 쿨다운(0.2초)만 건다", () => {
+    const layout = layoutTrack(MC1);
+    let s = initState(layout, normal);
+    let tick = 0;
+    let checked = false;
+    while (s.status === "running" && s.t < 60 && !checked) {
+      s = step(layout, normal, s, bot(layout, s, 1, tick++));
+      if (s.events.some((e) => e.type === "land")) {
+        expect(s.wild).toBe(false);
+        expect(s.cooldown).toBeCloseTo(MC.jumpCooldown, 5);
+        checked = true;
+      }
+    }
+    expect(checked).toBe(true);
   });
 });
 
@@ -339,5 +357,38 @@ describe("경고 신호", () => {
       }
       expect(hazards.size).toBeGreaterThan(3);
     }
+  });
+});
+
+describe("헛점프 연타", () => {
+  /** 오른쪽으로 기울인 채 0.25초마다 Space만 누르는 플레이어. 구멍은 보지 않는다. */
+  const spammer = (phase: number) => (_l: Layout, _s: CartState, _b: 0 | 1, tick: number): MineInput => ({
+    tilt: 1,
+    acts: (tick + phase) % 15 === 0 ? 1 : 0,
+    hold: false,
+  });
+
+  for (const track of [MC1, MC2]) {
+    it(`${track.id}: 구멍을 안 보고 연타만 하면 시작 박자와 상관없이 대체로 하트를 잃는다`, () => {
+      const layout = layoutTrack(track);
+      const phases = [0, 2, 4, 6, 8, 10, 12, 14];
+      const hurt = phases.filter((ph) => {
+        const s = run(layout, normal, 1, spammer(ph));
+        return s.stats.falls + s.stats.tiltHits + s.stats.stalls > 0;
+      });
+      expect(hurt.length).toBeGreaterThanOrEqual(5);
+    });
+
+    it(`${track.id}: 쉬운 모드는 헛점프가 없어 같은 연타로도 문제없이 달린다`, () => {
+      const layout = layoutTrack(track);
+      const easy = makeConfig({ difficulty: "easy", failures: 0 });
+      const s = run(layout, easy, 1, spammer(0));
+      expect(s.status).toBe("won");
+    });
+  }
+
+  it("헛점프 뒤 착지 경직은 실패가 쌓일수록 줄지만 기본 쿨다운보다는 길다", () => {
+    expect(MC.wildRecovery).toBeGreaterThan(MC.jumpCooldown);
+    expect(MC.wildRecovery - 0.05 * 3).toBeGreaterThan(MC.jumpCooldown);
   });
 });
