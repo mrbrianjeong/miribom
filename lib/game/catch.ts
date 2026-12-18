@@ -3,7 +3,10 @@ import type { Rng } from "./rng";
 /** 별 받기 (catch the falling gems, dodge the dark clouds). 100 units tall, `W` wide. */
 export const CATCH_H = 100;
 export const BASKET_W = 17;
-export const BASKET_Y = 90;
+/** The basket rides on the player's head; the feet stand at the bottom edge. */
+export const BASKET_Y = 68;
+export const JUMP_V = 72;
+export const JUMP_G = 230;
 export const MOVE_SPEED = 80;
 export const FOLLOW_SPEED = 170;
 
@@ -13,6 +16,9 @@ export type CatchState = {
   items: Item[];
   score: number;
   lives: number;
+  /** Height of the jump above the ground, in units. The basket rises with it. */
+  lift: number;
+  liftV: number;
   spawnIn: number;
   nextId: number;
   /** Increments on each catch, for a sparkle in the view. */
@@ -20,14 +26,14 @@ export type CatchState = {
   t: number;
   done: "win" | "lose" | null;
 };
-export type CatchInput = { targetX: number | null; dir: -1 | 0 | 1 };
+export type CatchInput = { targetX: number | null; dir: -1 | 0 | 1; jump?: boolean };
 
 export function catchTarget(failed: number): number {
   return Math.max(7, 10 - Math.floor(failed / 1));
 }
 
 export function initCatch(W: number): CatchState {
-  return { x: W / 2, items: [], score: 0, lives: 3, spawnIn: 0.5, nextId: 1, lastCatch: null, t: 0, done: null };
+  return { x: W / 2, items: [], score: 0, lives: 3, lift: 0, liftV: 0, spawnIn: 0.5, nextId: 1, lastCatch: null, t: 0, done: null };
 }
 
 export function stepCatch(s: CatchState, dt: number, W: number, input: CatchInput, failed: number, rng: Rng): CatchState {
@@ -41,6 +47,20 @@ export function stepCatch(s: CatchState, dt: number, W: number, input: CatchInpu
     x += Math.abs(d) <= step ? d : Math.sign(d) * step;
   }
   x = Math.max(half, Math.min(W - half, x));
+
+  // Jump: hop to meet items higher up, but you cannot change course in the air only by tapping again.
+  let liftV = s.liftV;
+  let lift = s.lift;
+  if (input.jump && lift === 0 && liftV === 0) liftV = JUMP_V;
+  if (liftV !== 0 || lift > 0) {
+    liftV -= JUMP_G * dt;
+    lift += liftV * dt;
+    if (lift <= 0) {
+      lift = 0;
+      liftV = 0;
+    }
+  }
+  const basketY = BASKET_Y - lift;
 
   let items = s.items;
   let spawnIn = s.spawnIn - dt;
@@ -68,7 +88,7 @@ export function stepCatch(s: CatchState, dt: number, W: number, input: CatchInpu
   const kept: Item[] = [];
   for (const it of items) {
     const y = it.y + it.vy * dt;
-    const inBasket = y >= BASKET_Y - 5 && y <= BASKET_Y + 5 && Math.abs(it.x - x) <= half + 2;
+    const inBasket = y >= basketY - 5 && y <= basketY + 5 && Math.abs(it.x - x) <= half + 2;
     if (inBasket) {
       if (it.kind === "gem") score += 1;
       else lives -= 1;
@@ -76,5 +96,5 @@ export function stepCatch(s: CatchState, dt: number, W: number, input: CatchInpu
     } else if (y < CATCH_H + 6) kept.push({ ...it, y });
   }
   const done = score >= catchTarget(failed) ? "win" : lives <= 0 ? "lose" : null;
-  return { x, items: kept, score, lives, spawnIn, nextId, lastCatch, t, done };
+  return { x, items: kept, score, lives, lift, liftV, spawnIn, nextId, lastCatch, t, done };
 }

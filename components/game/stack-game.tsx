@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 
 import { STACK_W, dropStack, initStack, stackTarget, stepStack } from "@/lib/game/stack";
 
-import { CanvasLoop, useImages } from "./canvas-loop";
+import { CanvasLoop } from "./canvas-loop";
+import { type Puppet, createPuppet, drawPuppet } from "./puppet";
 import { Hud, Pill, ResultBanner, StartHint } from "./game-overlay";
 import type { GameProps } from "./types";
 
@@ -12,8 +13,9 @@ const HUES = [345, 20, 45, 150, 190, 230, 270, 310];
 const color = (i: number, l = 62) => `hsl(${HUES[i % HUES.length]} 75% ${l}%)`;
 type Falling = { x: number; w: number; y: number; vy: number; level: number };
 
-export function StackGame({ failedTries, onFinish }: GameProps) {
-  const images = useImages(["/game/sprites/sheep.webp"]);
+export function StackGame({ failedTries, onFinish, member }: GameProps) {
+  const puppet = useRef<Puppet | null>(null);
+  const hopAt = useRef(-9);
   const sim = useRef(initStack());
   const started = useRef(false);
   const finished = useRef(false);
@@ -37,6 +39,7 @@ export function StackGame({ failedTries, onFinish }: GameProps) {
       setPhase("play");
       return;
     }
+    hopAt.current = clock.current;
     const before = sim.current;
     const next = dropStack(before, failedTries);
     if (next.cut) falling.current.push({ ...next.cut, y: 0, vy: 0 });
@@ -125,11 +128,19 @@ export function StackGame({ failedTries, onFinish }: GameProps) {
       const i = s.layers.length;
       const bob = started.current ? 0 : Math.sin(t * 4) * 2;
       face(s.cur.x * k, toY(i + 1) + bob * k, s.cur.w * k, i);
-      const sheep = images.current[0];
-      if (sheep) {
-        const sz = 9 * k;
-        ctx.drawImage(sheep, (s.cur.x + s.cur.w / 2) * k - sz / 2, toY(i + 1) + bob * k - sz * 0.92, sz, sz);
-      }
+      // The member rides the moving block and hops when it drops.
+      puppet.current ??= createPuppet(member);
+      const sinceHop = t - hopAt.current;
+      const hopping = sinceHop >= 0 && sinceHop < 0.35;
+      puppet.current.update(dt, { speed: 0.35, air: hopping, accessory: hopping ? "umbrella" : "none" });
+      const hop = hopping ? Math.sin((sinceHop / 0.35) * Math.PI) * 6 * k : 0;
+      const cx = (s.cur.x + s.cur.w / 2) * k;
+      const top = toY(i + 1) + bob * k;
+      ctx.fillStyle = "rgba(0,0,0,0.2)";
+      ctx.beginPath();
+      ctx.ellipse(cx, top, 6 * k, 1.1 * k, 0, 0, Math.PI * 2);
+      ctx.fill();
+      drawPuppet(ctx, puppet.current, cx, top - hop, 22 * k);
     }
     falling.current = falling.current.filter((f) => f.y < 140);
     for (const f of falling.current) {

@@ -5,15 +5,15 @@ import { useEffect, useRef, useState } from "react";
 import { BIRD_R, BIRD_X_RATIO, PIPE_W, WORLD_H, flap, flappyGap, flappyTarget, initFlappy, stepFlappy } from "@/lib/game/flappy";
 import { randomRng } from "@/lib/game/rng";
 
-import { CanvasLoop, useImages } from "./canvas-loop";
+import { CanvasLoop } from "./canvas-loop";
+import { type Puppet, createPuppet, drawPuppet } from "./puppet";
 import { Hud, Pill, ResultBanner, StartHint } from "./game-overlay";
 import type { GameProps } from "./types";
 
-const IMAGES = ["/game/sprites/sheep.webp", "/game/scenes/town.webp"] as const;
 type Petal = { x: number; y: number; vx: number; vy: number; life: number };
 
-export function FlappyGame({ failedTries, onFinish }: GameProps) {
-  const images = useImages(IMAGES);
+export function FlappyGame({ failedTries, onFinish, member }: GameProps) {
+  const puppet = useRef<Puppet | null>(null);
   const sim = useRef(initFlappy());
   const started = useRef(false);
   const finished = useRef(false);
@@ -163,8 +163,9 @@ export function FlappyGame({ failedTries, onFinish }: GameProps) {
     }
     ctx.globalAlpha = 1;
 
-    // Sheep.
-    const img = images.current[0];
+    // The chosen member flaps along, tilting with the fall.
+    puppet.current ??= createPuppet(member);
+    puppet.current.update(dt, { speed: 0.5, air: true, accessory: "balloons" });
     ctx.save();
     ctx.translate(birdX * k, birdY * k);
     ctx.rotate(Math.max(-0.5, Math.min(0.9, (started.current ? s.vy : 0) / 70)));
@@ -173,14 +174,8 @@ export function FlappyGame({ failedTries, onFinish }: GameProps) {
     ctx.scale(pop, 2 - pop);
     ctx.shadowColor = "rgba(120,60,100,0.35)";
     ctx.shadowBlur = 12;
-    const size = BIRD_R * 3.4 * k;
-    if (img) ctx.drawImage(img, -size / 2, -size / 2, size, size);
-    else {
-      ctx.fillStyle = "#fff";
-      ctx.beginPath();
-      ctx.arc(0, 0, BIRD_R * k, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    const hh = BIRD_R * 3.6 * k;
+    drawPuppet(ctx, puppet.current, 0, hh * 0.45, hh);
     ctx.restore();
   }
 

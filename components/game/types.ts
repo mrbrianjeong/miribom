@@ -1,4 +1,8 @@
+import type { MemberId } from "./member";
+
 export type GameProps = {
+  /** The member you walk as; the games draw this character. */
+  member: MemberId;
   /** Failed tries so far in this sitting. Games ease up a little as it grows. */
   failedTries: number;
   /** Called once, a moment after the game's own end state has been shown. */
