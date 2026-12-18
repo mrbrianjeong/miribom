@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeftIcon, FootprintsIcon, ScrollTextIcon } from "lucide-react";
+import { ArrowLeftIcon, FlameIcon, FootprintsIcon, ScrollTextIcon } from "lucide-react";
 
 import { useMember } from "@/components/game/use-member";
 import { World3DView } from "@/components/game/world3d-view";
 import { buttonVariants } from "@/components/ui/button";
+import { hasCard } from "@/lib/quest/progress";
 
 import { useQuestProgress } from "./use-journey";
 
@@ -32,6 +33,13 @@ export function VillageScreen() {
             여정 지도
           </Link>
           <h1 className="font-heading text-lg font-semibold">미리봄 마을</h1>
+          {/* 바보(fool) 카드는 마을의 선택 미션에서만 나온다. 받기 전까지 입구에 둔다. */}
+          {!hasCard(progress, "fool") && (
+            <Link href="/journey/mission/village-start" className={buttonVariants({ variant: "outline", size: "sm" }) + " ml-auto h-9"}>
+              <FlameIcon data-icon="inline-start" />
+              출발의 등불
+            </Link>
+          )}
         </header>
         <div className="relative min-h-0 flex-1">
           <World3DView visited={visited} onEnter={() => router.push("/journey/place/castle")} member={member} onMemberChange={setMember} />
