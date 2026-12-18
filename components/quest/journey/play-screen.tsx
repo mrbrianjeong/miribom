@@ -64,9 +64,9 @@ export function PlayScreen() {
               게임 고르기
             </Button>
           ) : (
-            <Link href="/journey/village" className={buttonVariants({ variant: "ghost", size: "sm" }) + " h-9"}>
+            <Link href="/" className={buttonVariants({ variant: "ghost", size: "sm" }) + " h-9"}>
               <ArrowLeftIcon data-icon="inline-start" />
-              마을
+              홈
             </Link>
           )}
           <h1 className="font-heading text-lg font-semibold">{info ? `${info.emoji} ${info.name}` : "마을 놀이터"}</h1>

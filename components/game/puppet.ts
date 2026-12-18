@@ -12,12 +12,29 @@ const OX = (PUP_W - CHAR_W) / 2;
 const OY = PUP_H - CHAR_H;
 /** Where the skirt ends and the legs begin, as a fraction of the height. */
 const LEG_Y = 0.79;
+/**
+ * The arms are the outer columns of the upper body, between the shoulders and the top of the skirt. That zone is
+ * redrawn as a grid of small cells that bend smoothly (no motion at its inner edge, top and bottom), so there is no seam.
+ */
+const ARM_TOP = 0.33;
+const ARM_BOT = 0.7;
+const ARM_INNER = 0.43;
+const ARM_OUTER = 0.2;
+const CELL_W = 3;
+const CELL_H = 2;
 /** Whole canvas height / character height: scale factor to keep the character the size the caller meant. */
 export const PUP_SCALE = PUP_H / CHAR_H;
 export const PUP_ASPECT = PUP_W / PUP_H;
 
 export type Accessory = "none" | "umbrella" | "balloons";
-export type PuppetState = { speed: number; air: boolean; accessory: Accessory };
+export type PuppetState = {
+  speed: number;
+  air: boolean;
+  accessory: Accessory;
+  /** Which way it walks on screen: dirX -1 left .. 1 right, dirZ 1 toward the viewer .. -1 away. Omit for "toward the viewer". */
+  dirX?: number;
+  dirZ?: number;
+};
 
 const THEME: Record<MemberId, { a: string; b: string }> = {
   woni: { a: "#5fbf6a", b: "#fff4d6" },
@@ -57,6 +74,8 @@ export function createPuppet(initial: MemberId) {
   let phase = 0;
   let speedSmooth = 0;
   let airSmooth = 0;
+  let turnSmooth = 0;
+  let awaySmooth = 0;
 
   function drawUmbrella(bx: number, by: number, theme: { a: string; b: string }) {
     if (!ctx) return;
@@ -150,6 +169,9 @@ export function createPuppet(initial: MemberId) {
       t += dt;
       speedSmooth += (state.speed - speedSmooth) * Math.min(1, dt * 10);
       airSmooth += ((state.air ? 1 : 0) - airSmooth) * Math.min(1, dt * 12);
+      const moving = Math.min(1, speedSmooth);
+      turnSmooth += (Math.max(-1, Math.min(1, state.dirX ?? 0)) * moving - turnSmooth) * Math.min(1, dt * 8);
+      awaySmooth += (Math.max(0, -(state.dirZ ?? 0)) * moving - awaySmooth) * Math.min(1, dt * 8);
       phase += dt * (5 + speedSmooth * 9);
       const img = imageOf(id);
       ctx.clearRect(0, 0, PUP_W, PUP_H);
@@ -164,23 +186,55 @@ export function createPuppet(initial: MemberId) {
       if (state.accessory === "umbrella") drawUmbrella(baseX, baseY, theme);
       else if (state.accessory === "balloons") drawBalloons(baseX, baseY + 6, theme);
 
-      // Body: breathing, bob while walking, a lean that follows the stride.
+      // Body: breathing, bob while walking, a lean that follows the stride and the direction it walks to.
       const breathe = 1 + Math.sin(t * 2.4) * 0.012;
       const bob = Math.abs(Math.sin(phase)) * 5 * sp * (1 - air);
-      const lean = Math.sin(phase) * 0.04 * sp + Math.sin(t * 1.7) * 0.012 + air * Math.sin(t * 4) * 0.035;
+      const lean = Math.sin(phase) * 0.04 * sp + Math.sin(t * 1.7) * 0.012 + air * Math.sin(t * 4) * 0.035 + turnSmooth * 0.07;
+      // Walking sideways narrows the body a little, walking away leans it forward and takes the light off its front.
+      const narrow = 1 - Math.abs(turnSmooth) * 0.1 - awaySmooth * 0.03 + Math.cos(phase) * 0.018 * sp;
       ctx.save();
       ctx.translate(OX + CHAR_W / 2, OY + CHAR_H - bob);
       ctx.rotate(lean);
-      ctx.scale(1, breathe);
+      ctx.scale(narrow, breathe * (1 - awaySmooth * 0.035));
       ctx.translate(-CHAR_W / 2, -CHAR_H);
 
-      // Upper body in thin strips so hair and skirt can flow.
+      // Upper body in thin strips so hair and skirt can flow. The arm zone keeps only its middle here.
       const legY = Math.floor(SRC_H * LEG_Y);
+      const zoneT = Math.floor(SRC_H * ARM_TOP);
+      const zoneB = Math.floor(SRC_H * ARM_BOT);
+      const zoneL = Math.floor(SRC_W * ARM_INNER);
+      const zoneR = SRC_W - zoneL;
       const flow = 1.2 + sp * 2.6 + air * 1.6;
-      for (let sy = 0; sy < legY + 2; sy += 1) {
+      const rowOff = (sy: number) => {
         const w = smooth(0.28, 0.8, sy / SRC_H);
-        const off = Math.sin(t * 4.2 + sy * 0.09) * w * flow * SC * 0.7 - sp * w * 2;
-        ctx.drawImage(img, 0, sy, SRC_W, 1, off, sy * SC, CHAR_W, SC + 0.7);
+        return Math.sin(t * 4.2 + sy * 0.09) * w * flow * SC * 0.7 - sp * w * 2;
+      };
+      for (let sy = 0; sy < legY + 2; sy += 1) {
+        const off = rowOff(sy);
+        if (sy >= zoneT && sy < zoneB) ctx.drawImage(img, zoneL, sy, zoneR - zoneL, 1, off + zoneL * SC, sy * SC, (zoneR - zoneL) * SC, SC + 0.7);
+        else ctx.drawImage(img, 0, sy, SRC_W, 1, off, sy * SC, CHAR_W, SC + 0.7);
+      }
+
+      // Arms: they swing against the legs (opposite sides in opposite phase), flare out and drop a little when
+      // forward. Resting, they only sway with the breath. In the air they lift away from the body.
+      const armOuter = SRC_W * ARM_OUTER;
+      for (const side of [-1, 1] as const) {
+        const swingA = Math.sin(phase + (side === -1 ? 0 : Math.PI)) * sp * (1 - air);
+        const idle = Math.sin(t * 2 + (side === -1 ? 0 : 1.4)) * 0.35;
+        const flare = 0.7 + swingA * 2.8 + air * 5 + idle;
+        const drop = swingA * 2.6 - air * 2.2;
+        const from = side === -1 ? 0 : zoneR;
+        const to = side === -1 ? zoneL : SRC_W;
+        for (let sy = zoneT; sy < zoneB; sy += CELL_H) {
+          const wy = Math.sin((Math.PI * (sy + CELL_H / 2 - zoneT)) / (zoneB - zoneT));
+          const off = rowOff(sy);
+          for (let sx = from; sx < to; sx += CELL_W) {
+            const cw = Math.min(CELL_W, to - sx);
+            const dist = side === -1 ? sx + cw / 2 : SRC_W - (sx + cw / 2);
+            const w = smooth(zoneL, armOuter, dist) * wy;
+            ctx.drawImage(img, sx, sy, cw, CELL_H, (sx + side * flare * w) * SC + off, (sy + drop * w) * SC, cw * SC + 1, CELL_H * SC + 1);
+          }
+        }
       }
 
       // Legs swing from the hip; in the air they tuck.
@@ -201,6 +255,14 @@ export function createPuppet(initial: MemberId) {
         ctx.restore();
       }
       ctx.restore();
+      if (awaySmooth > 0.02) {
+        // Only a front picture exists: walking away is shown by taking the light off it instead of drawing a back.
+        ctx.save();
+        ctx.globalCompositeOperation = "source-atop";
+        ctx.fillStyle = `rgba(30,20,60,${(awaySmooth * 0.26).toFixed(3)})`;
+        ctx.fillRect(0, 0, PUP_W, PUP_H);
+        ctx.restore();
+      }
     },
   };
 }

@@ -18,7 +18,7 @@ export type Stop = {
 
 /** The road, in walking order: 마을 → 성 6층 → 옥상 → 항구 → 광산 → 집. */
 export const STOPS: readonly Stop[] = [
-  { place: "village", label: "마을", blurb: "여정의 출발점", phone: { x: 18, y: 88 }, pc: { x: 8, y: 74 }, href: "/journey/village" },
+  { place: "village", label: "마을", blurb: "여정의 출발점", phone: { x: 18, y: 88 }, pc: { x: 8, y: 74 }, href: "/" },
   { place: "castle", label: "성 6층", blurb: "층마다 타로 카드 한 장", phone: { x: 72, y: 73 }, pc: { x: 24, y: 40 }, href: "/journey/place/castle" },
   { place: "rooftop", label: "옥상", blurb: "내려가는 길을 고르는 곳", phone: { x: 30, y: 58 }, pc: { x: 42, y: 64 }, href: "/journey/place/rooftop" },
   { place: "harbor", label: "항구", blurb: "배를 타고 바다 건너기", phone: { x: 70, y: 43 }, pc: { x: 59, y: 34 }, href: "/journey/place/harbor" },
