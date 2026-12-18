@@ -35,6 +35,8 @@ type Props = {
   onMemberChange: (id: MemberId) => void;
   visited: ReadonlySet<string>;
   onEnter: (castleId: string) => void;
+  /** Replaces a castle's display name (the journey reuses the five castles as its stops). */
+  names?: Readonly<Record<string, string>>;
 };
 
 const hsl = (h: number, s: number, l: number) => new THREE.Color().setHSL(h / 360, s / 100, l / 100);
@@ -212,7 +214,8 @@ function buildBridge(b: (typeof BRIDGES)[number]): THREE.Group {
 }
 
 /** A third-person overworld: walk, jump, look around, cross streams and visit castles. */
-export function World3DView({ visited, onEnter, paused = false, member, onMemberChange }: Props) {
+export function World3DView({ visited, onEnter, names, paused = false, member, onMemberChange }: Props) {
+  const nameOf = (c: { id: string; name: string }) => names?.[c.id] ?? c.name;
   const mount = useRef<HTMLDivElement>(null);
   const labelRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const arrowRef = useRef<HTMLDivElement>(null);
@@ -222,6 +225,7 @@ export function World3DView({ visited, onEnter, paused = false, member, onMember
   const jumpQueued = useRef(false);
   const enterRef = useRef<() => void>(() => {});
   const visitedRef = useRef(visited);
+  const namesRef = useRef(names);
   const pausedRef = useRef(paused);
   const memberRef = useRef<MemberId>(member ?? "may");
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -233,6 +237,7 @@ export function World3DView({ visited, onEnter, paused = false, member, onMember
 
   useEffect(() => {
     visitedRef.current = visited;
+    namesRef.current = names;
     pausedRef.current = paused || member === null || pickerOpen;
     if (member) memberRef.current = member;
   });
@@ -701,7 +706,7 @@ export function World3DView({ visited, onEnter, paused = false, member, onMember
         const dz = goal.castle.z - walker.z;
         const ang = Math.atan2(dx * rx + dz * rz, dx * fx + dz * fz);
         arrowRef.current.style.transform = `rotate(${ang}rad)`;
-        goalRef.current.textContent = `${goal.castle.name} ${Math.round(goal.dist)}m`;
+        goalRef.current.textContent = `${namesRef.current?.[goal.castle.id] ?? goal.castle.name} ${Math.round(goal.dist)}m`;
       } else if (goalRef.current) {
         goalRef.current.textContent = "모든 성을 다녀왔어요!";
       }
@@ -819,7 +824,7 @@ export function World3DView({ visited, onEnter, paused = false, member, onMember
           {CASTLES.map((c) => (
             <button key={c.id} type="button" onClick={() => onEnter(c.id)} className="h-11 w-full max-w-xs rounded-full bg-white/90 text-sm font-bold text-village-plum shadow">
               {visited.has(c.id) ? "✅ " : "🏰 "}
-              {c.name}
+              {nameOf(c)}
             </button>
           ))}
         </div>
@@ -834,7 +839,7 @@ export function World3DView({ visited, onEnter, paused = false, member, onMember
           style={{ opacity: 0 }}
         >
           {visited.has(c.id) ? "✅ " : "🏰 "}
-          {c.name} <span data-d className="font-medium text-neutral-500" />
+          {nameOf(c)} <span data-d className="font-medium text-neutral-500" />
         </div>
       ))}
 
@@ -890,7 +895,7 @@ export function World3DView({ visited, onEnter, paused = false, member, onMember
           onClick={() => enterRef.current()}
           className="absolute bottom-24 left-1/2 -translate-x-1/2 rounded-full bg-village-gold px-5 py-2.5 text-sm font-bold text-neutral-900 shadow-lg md:bottom-14"
         >
-          {near.name} 들어가기 (E)
+          {nameOf(near)} 들어가기 (E)
         </button>
       )}
 

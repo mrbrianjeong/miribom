@@ -1,14 +1,18 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { BookOpenIcon, FlagIcon, LockIcon, PencilLineIcon, ScrollTextIcon, SparklesIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { BookOpenIcon, PencilLineIcon, ScrollTextIcon, SparklesIcon } from "lucide-react";
 
+import { useMember } from "@/components/game/use-member";
+import { World3DView } from "@/components/game/world3d-view";
 import { buttonVariants } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { cn } from "@/lib/utils";
+import type { PlaceId } from "@/lib/quest/types";
 
 import { type JourneyAccess } from "./access";
-import { currentStop, STOPS, stopState, TOTAL_CARDS, type Stop } from "./journey-model";
+import { currentStop, STOP_BY_PLACE, stopState, TOTAL_CARDS } from "./journey-model";
 import { useQuestProgress } from "./use-journey";
 
 /** "(으)로" by the last syllable: vowel or ㄹ takes 로, other final consonants take 으로. */
@@ -21,58 +25,36 @@ function toward(word: string): string {
 
 type JourneyMapProps = { access: JourneyAccess; name?: string };
 
-/** A curve through the stops, drawn separately for the tall phone stage and the wide PC stage. */
-function roadPath(layout: "phone" | "pc") {
-  return STOPS.map((s, i) => `${i === 0 ? "M" : "L"}${s[layout].x},${s[layout].y}`).join(" ");
-}
+/** The field has five castles; the journey reuses them as its five destinations after the village. */
+const GATE_STOP: Readonly<Record<string, PlaceId>> = {
+  library: "castle",
+  observatory: "rooftop",
+  market: "harbor",
+  garden: "mine",
+  palace: "home",
+};
 
-function StopNode({ stop, state, enabled, index }: { stop: Stop; state: "done" | "current" | "locked"; enabled: boolean; index: number }) {
-  const open = enabled && state !== "locked";
-  const body = (
-    <>
-      <span
-        className={cn(
-          "flex size-10 items-center justify-center rounded-full border-2 text-sm font-semibold shadow-sm md:size-12",
-          state === "done" && "border-primary bg-primary text-primary-foreground",
-          state === "current" && "border-village-gold bg-card text-foreground ring-4 ring-village-gold/40",
-          state === "locked" && "border-border bg-muted text-muted-foreground",
-        )}
-      >
-        {state === "locked" ? <LockIcon aria-hidden className="size-4" /> : state === "done" ? <FlagIcon aria-hidden className="size-4" /> : index + 1}
-      </span>
-      <span className="flex flex-col items-center rounded-md bg-background/85 px-1.5 py-0.5 text-center leading-tight">
-        <span className="text-xs font-semibold md:text-sm">{stop.label}</span>
-        <span className="hidden text-[0.6875rem] text-muted-foreground md:block">{stop.blurb}</span>
-      </span>
-    </>
-  );
-  const style = {
-    "--px": `${stop.phone.x}%`,
-    "--py": `${stop.phone.y}%`,
-    "--cx": `${stop.pc.x}%`,
-    "--cy": `${stop.pc.y}%`,
-  } as React.CSSProperties;
-  const cls =
-    "absolute left-(--px) top-(--py) md:left-(--cx) md:top-(--cy) flex w-24 -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1 md:w-44";
-
-  return open ? (
-    <Link href={stop.href} style={style} className={cn(cls, "focus-visible:outline-2 focus-visible:outline-ring")} aria-label={`${stop.label}${state === "current" ? " (지금 여기)" : ""}`}>
-      {body}
-    </Link>
-  ) : (
-    <span style={style} className={cn(cls, "opacity-80")} aria-label={`${stop.label} (아직 갈 수 없어요)`}>
-      {body}
-    </span>
-  );
-}
+const GATE_NAMES = Object.fromEntries(Object.entries(GATE_STOP).map(([gate, place]) => [gate, STOP_BY_PLACE[place].label]));
 
 /** The home screen: the whole journey on one screen, where you are, the card count and what is next. */
 export function JourneyMap({ access, name }: JourneyMapProps) {
+  const router = useRouter();
+  const [member, setMember] = useMember();
+  const [note, setNote] = useState("");
   const { progress } = useQuestProgress();
   const ready = access === "ready";
   const here = currentStop(progress.cards);
   const count = ready ? progress.cards.length : 0;
   const percent = Math.round((count / TOTAL_CARDS) * 100);
+  // A gate shows a check once its place is cleared; locked gates only tell why they stay shut.
+  const visited = new Set(ready ? Object.entries(GATE_STOP).filter(([, place]) => stopState(progress.cards, place) === "done").map(([gate]) => gate) : []);
+
+  function enter(gate: string) {
+    const stop = STOP_BY_PLACE[GATE_STOP[gate]];
+    if (!ready) return setNote(access === "guest" ? "로그인하고 생년월일을 알려 주면 길이 열려요." : "먼저 생년월일을 알려 주세요.");
+    if (stopState(progress.cards, stop.place) === "locked") return setNote(`${stop.label}은(는) 앞선 곳의 카드를 모아야 열려요.`);
+    router.push(stop.href);
+  }
 
   const cta =
     access === "guest"
@@ -102,18 +84,13 @@ export function JourneyMap({ access, name }: JourneyMapProps) {
           </Link>
         </section>
 
-        <div className="relative min-h-0 flex-1 overflow-hidden rounded-2xl bg-linear-to-b from-village-sky to-village-grass/40 ring-1 ring-border">
-          <svg aria-hidden viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full md:hidden">
-            <path d={roadPath("phone")} fill="none" stroke="var(--village-path)" strokeWidth="14" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" opacity="0.55" />
-            <path d={roadPath("phone")} fill="none" stroke="var(--village-gold)" strokeWidth="2" strokeDasharray="1 3" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-          </svg>
-          <svg aria-hidden viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 hidden size-full md:block">
-            <path d={roadPath("pc")} fill="none" stroke="var(--village-path)" strokeWidth="18" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" opacity="0.55" />
-            <path d={roadPath("pc")} fill="none" stroke="var(--village-gold)" strokeWidth="2" strokeDasharray="1 3" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-          </svg>
-          {STOPS.map((stop, index) => (
-            <StopNode key={stop.place} stop={stop} index={index} enabled={ready} state={ready ? stopState(progress.cards, stop.place) : stop.place === "village" ? "current" : "locked"} />
-          ))}
+        <div className="relative min-h-0 flex-1 overflow-hidden rounded-2xl ring-1 ring-border">
+          <World3DView visited={visited} names={GATE_NAMES} onEnter={enter} member={member} onMemberChange={setMember} />
+          {note && (
+            <p role="status" onClick={() => setNote("")} className="absolute inset-x-3 top-3 rounded-xl bg-black/70 px-3 py-2 text-center text-sm text-white">
+              {note}
+            </p>
+          )}
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center gap-2">
