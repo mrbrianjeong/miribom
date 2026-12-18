@@ -56,7 +56,7 @@ Source: `components/ui`. Update this section when it changes.
 ## Rejected patterns
 
 - Rebuilding Button, Field, Card, Dialog and other stock UI as custom markup → [ui-composition](docs/decisions/ui-composition.md)
-- 홈은 마을→성 6층→옥상→항구→광산→제단 길을 한 화면에 보여 주는 여정 지도다(`components/quest/journey/*`). 3D 들판(`components/game/world3d-view.tsx`)은 `/journey/village`에서 쓰고, 카드·패널은 `--village-*` 팔레트 토큰과 shadcn 컴포넌트, 의미 토큰으로 만든다. 모달은 `components/ui/dialog.tsx`를 쓴다. 에셋 출처는 [game-assets](docs/game-assets.md).
+- 홈은 3D 들판(`components/game/world3d-view.tsx`)이고, 다섯 성문이 성 6층·옥상·항구·광산·제단으로 이어진다(`components/quest/journey/*`). 카드·패널은 `--village-*` 팔레트 토큰과 shadcn 컴포넌트, 의미 토큰으로 만든다. 모달은 `components/ui/dialog.tsx`를 쓴다. 에셋 출처는 [game-assets](docs/game-assets.md).
 - Per-screen arbitrary colors instead of semantic tokens → [ui-composition](docs/decisions/ui-composition.md)
 - Latin-first fonts (Inter, Geist) for body text → [typography](docs/decisions/typography.md)
 - Loading Pretendard as a single full woff2 file → [typography](docs/decisions/typography.md)

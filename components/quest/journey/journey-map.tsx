@@ -3,12 +3,13 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BookOpenIcon, PencilLineIcon, ScrollTextIcon, SparklesIcon } from "lucide-react";
+import { BookOpenIcon, FlameIcon, PencilLineIcon, ScrollTextIcon, SparklesIcon } from "lucide-react";
 
 import { useMember } from "@/components/game/use-member";
 import { World3DView } from "@/components/game/world3d-view";
 import { buttonVariants } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { hasCard } from "@/lib/quest/progress";
 import type { PlaceId } from "@/lib/quest/types";
 
 import { type JourneyAccess } from "./access";
@@ -78,6 +79,13 @@ export function JourneyMap({ access, name }: JourneyMapProps) {
             </div>
             <Progress value={percent} aria-label="모은 타로 카드" />
           </div>
+          {/* 바보(fool) 카드는 마을의 선택 미션에서만 나온다. 받기 전까지 홈에 둔다. */}
+          {ready && !hasCard(progress, "fool") && (
+            <Link href="/journey/mission/village-start" aria-label="출발의 등불" className={buttonVariants({ variant: "outline", size: "sm" }) + " h-9 shrink-0"}>
+              <FlameIcon data-icon="inline-start" />
+              <span className="hidden sm:inline">출발의 등불</span>
+            </Link>
+          )}
           <Link href="/journey/album" className={buttonVariants({ variant: "outline", size: "sm" }) + " h-9 shrink-0"}>
             <BookOpenIcon data-icon="inline-start" />
             도감
