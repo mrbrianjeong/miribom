@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { catchTarget, initCatch, stepCatch, BASKET_Y } from "./catch";
+import { catchTarget, initCatch, stepCatch, BASKET_Y, JUMP_V } from "./catch";
 import { PIPE_W, flap, flappyGap, flappyTarget, initFlappy, stepFlappy } from "./flappy";
 import { mulberry32 } from "./rng";
 import { STACK_W, dropStack, initStack, perfectWindow, stackSpeed, stepStack, stackTarget } from "./stack";
@@ -138,5 +138,28 @@ describe("스택 쌓기", () => {
     const near = { ...s, score: stackTarget(0) - 1, cur: { ...s.cur, x: 25 } };
     expect(dropStack(near, 0).done).toBe("win");
     expect(perfectWindow(3)).toBeGreaterThan(perfectWindow(0));
+  });
+});
+
+describe("catch jump", () => {
+  test("rises and comes back down, and the basket meets higher items while up", () => {
+    const r = mulberry32(5);
+    const W = 60;
+    let s = { ...initCatch(W), x: 30, spawnIn: 99 };
+    s = stepCatch(s, 0.016, W, { targetX: null, dir: 0, jump: true }, 0, r);
+    expect(s.liftV).toBeGreaterThan(0);
+    expect(s.liftV).toBeLessThan(JUMP_V);
+    let peak = 0;
+    for (let i = 0; i < 60; i += 1) {
+      s = stepCatch(s, 0.016, W, { targetX: null, dir: 0 }, 0, r);
+      peak = Math.max(peak, s.lift);
+    }
+    expect(peak).toBeGreaterThan(8);
+    expect(s.lift).toBe(0);
+    // an item that is above the standing basket is caught when the basket is lifted into it
+    const high = { ...initCatch(W), x: 30, spawnIn: 99, lift: 10, liftV: 0, items: [{ id: 1, x: 30, y: BASKET_Y - 12, vy: 10, kind: "gem" as const, gem: 0 }] };
+    expect(stepCatch(high, 0.02, W, { targetX: null, dir: 0 }, 0, r).score).toBe(1);
+    const low = { ...high, lift: 0 };
+    expect(stepCatch(low, 0.02, W, { targetX: null, dir: 0 }, 0, r).score).toBe(0);
   });
 });

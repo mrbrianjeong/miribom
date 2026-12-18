@@ -19,8 +19,10 @@ const GEM_COLORS: [string, string, string][] = [
 
 const IMAGES =["gem_wood", "gem_fire", "gem_earth", "gem_metal", "gem_water"].map((n) => `/game/sprites/${n}.webp`).concat("/game/scenes/room-observatory.webp");
 
-export function CatchGame({ failedTries, onFinish }: GameProps) {
-  const images = useImages(IMAGES);
+export function CatchGame({ failedTries, onFinish, member }: GameProps) {
+  const images = useImages([...IMAGES, `/game/guides/${member}-cut.webp`]);
+  const jumpQueued = useRef(false);
+  const facing = useRef<1 | -1>(1);
   const sim = useRef(initCatch(60));
   const input = useRef<CatchInput>({ targetX: null, dir: 0 });
   const keys = useRef({ left: false, right: false });
@@ -57,7 +59,8 @@ export function CatchGame({ failedTries, onFinish }: GameProps) {
     const t = clock.current;
     if (!started.current) sim.current = { ...sim.current, x: Math.min(Math.max(sim.current.x, 8.5), W - 8.5) };
     if (started.current && !finished.current) {
-      const next = stepCatch(sim.current, dt, W, input.current, failedTries, randomRng);
+      const next = stepCatch(sim.current, dt, W, { ...input.current, jump: jumpQueued.current }, failedTries, randomRng);
+      jumpQueued.current = false;
       if (next.score !== sim.current.score) setScore(next.score);
       if (next.lives !== sim.current.lives) setLives(next.lives);
       sim.current = next;
@@ -162,9 +165,32 @@ export function CatchGame({ failedTries, onFinish }: GameProps) {
       }
     }
 
+    // The member runs under the gems and hops to meet them; the basket rides on the head.
+    const who = images.current[6];
+    const moving = input.current.dir !== 0 || (input.current.targetX !== null && Math.abs(input.current.targetX - s.x) > 1.2);
+    if (input.current.dir !== 0) facing.current = input.current.dir;
+    else if (input.current.targetX !== null && Math.abs(input.current.targetX - s.x) > 1.2) facing.current = input.current.targetX > s.x ? 1 : -1;
+    const stepBob = moving && s.lift === 0 ? Math.abs(Math.sin(t * 16)) * 1.4 : 0;
+    const feetY = (99 - s.lift - stepBob) * k;
+    ctx.fillStyle = "rgba(0,0,0,0.22)";
+    ctx.beginPath();
+    ctx.ellipse(s.x * k, 99.4 * k, (6 / (1 + s.lift * 0.04)) * k, 1.3 * k, 0, 0, Math.PI * 2);
+    ctx.fill();
+    if (who) {
+      const ph = 25 * k;
+      const pw = ph * (130 / 185);
+      const squash = s.lift > 0 ? 1.06 : 1;
+      ctx.save();
+      ctx.translate(s.x * k, feetY);
+      ctx.scale(facing.current * (2 - squash), squash);
+      ctx.rotate(moving ? Math.sin(t * 16) * 0.05 : 0);
+      ctx.drawImage(who, -pw / 2, -ph, pw, ph);
+      ctx.restore();
+    }
+
     // Woven basket.
     const bx = s.x * k;
-    const by = BASKET_Y * k;
+    const by = (BASKET_Y + 3 - s.lift - stepBob) * k;
     const bw = BASKET_W * k;
     const wood = ctx.createLinearGradient(0, by - 4 * k, 0, by + 6 * k);
     wood.addColorStop(0, "#f7d27a");
@@ -209,11 +235,13 @@ export function CatchGame({ failedTries, onFinish }: GameProps) {
     <div
       ref={root}
       tabIndex={0}
-      aria-label={`별 받기. 보석 ${score}/${target}, 남은 목숨 ${lives}. 끌거나 방향키로 바구니를 움직여요`}
+      aria-label={`별 받기. 보석 ${score}/${target}, 남은 목숨 ${lives}. 끌거나 방향키로 달리고, 위쪽 키나 점프 버튼으로 뛰어 보석을 받아요`}
       onKeyDown={(e) => {
         if (e.key === "ArrowLeft" || e.key === "a") keys.current.left = true;
         else if (e.key === "ArrowRight" || e.key === "d") keys.current.right = true;
-        else if (e.key === " " || e.key === "Enter") begin();
+        else if (e.key === " " || e.key === "ArrowUp" || e.key === "w") {
+          if (started.current && !e.repeat) jumpQueued.current = true;
+        } else if (e.key === "Enter") begin();
         else return;
         e.preventDefault();
         begin();
@@ -247,7 +275,20 @@ export function CatchGame({ failedTries, onFinish }: GameProps) {
         </Pill>
         <Pill>{"❤".repeat(Math.max(0, lives))}</Pill>
       </Hud>
-      {phase === "ready" && <StartHint>끌어서 움직여 봐요</StartHint>}
+      {phase === "ready" && <StartHint>끌어서 달려 봐요</StartHint>}
+      <button
+        type="button"
+        aria-label="점프"
+        onPointerDown={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          begin();
+          jumpQueued.current = true;
+        }}
+        className="absolute right-3 bottom-3 z-10 size-14 touch-none rounded-full bg-white/85 text-xs font-bold text-village-plum shadow-lg active:scale-95"
+      >
+        점프
+      </button>
       {(phase === "won" || phase === "lost") && <ResultBanner outcome={phase} />}
     </div>
   );

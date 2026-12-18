@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { randomRng } from "@/lib/game/rng";
 import { HOLES, initWhack, stepWhack, timeLeft, whackHit, whackTarget, type WhackState } from "@/lib/game/whack";
@@ -11,7 +11,24 @@ import type { GameProps } from "./types";
 // Numpad layout: 7 8 9 / 4 5 6 / 1 2 3 map to the nine holes, top-left first.
 const KEY_TO_HOLE: Record<string, number> = { "7": 0, "8": 1, "9": 2, "4": 3, "5": 4, "6": 5, "1": 6, "2": 7, "3": 8 };
 
-export function WhackGame({ failedTries, onFinish }: GameProps) {
+export function WhackGame({ failedTries, onFinish, member }: GameProps) {
+  const gridRef = useRef<HTMLDivElement>(null);
+  const cells = useRef<(HTMLButtonElement | null)[]>([]);
+  const at = useRef(4);
+  const [hopKey, setHopKey] = useState(0);
+  const [stand, setStand] = useState<{ l: number; t: number; h: number } | null>(null);
+  const measure = useCallback(() => {
+    const c = cells.current[at.current];
+    if (c) setStand({ l: c.offsetLeft + c.offsetWidth * 0.3, t: c.offsetTop + c.offsetHeight * 0.98, h: c.offsetHeight * 0.62 });
+  }, []);
+  useEffect(() => {
+    const g = gridRef.current;
+    if (!g) return;
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(g);
+    return () => ro.disconnect();
+  }, [measure]);
   const [snap, setSnap] = useState<WhackState>(() => initWhack());
   const sim = useRef<WhackState>(snap);
   const [phase, setPhase] = useState<"play" | "won" | "lost">("play");
@@ -43,6 +60,9 @@ export function WhackGame({ failedTries, onFinish }: GameProps) {
   }, [failedTries, onFinish]);
 
   function hit(i: number) {
+    at.current = i;
+    measure();
+    setHopKey((n) => n + 1);
     sim.current = whackHit(sim.current, i);
   }
 
@@ -64,13 +84,16 @@ export function WhackGame({ failedTries, onFinish }: GameProps) {
         <Pill>{Math.ceil(timeLeft(s))}초</Pill>
       </Hud>
       <span aria-hidden className="pointer-events-none absolute inset-0 [background-image:radial-gradient(circle_at_20%_30%,rgba(255,255,255,.45)_2px,transparent_3px),radial-gradient(circle_at_70%_70%,rgba(255,170,205,.5)_2px,transparent_3px)] [background-size:96px_96px]" />
-      <div className="relative grid min-h-0 flex-1 grid-cols-3 grid-rows-3 gap-[4%] p-[6%] pt-[16%]">
+      <div ref={gridRef} className="relative grid min-h-0 flex-1 grid-cols-3 grid-rows-3 gap-[4%] p-[6%] pt-[16%]">
         {Array.from({ length: HOLES }, (_, i) => {
           const h = s.holes[i];
           const up = h.kind !== "none";
           return (
             <button
               key={i}
+              ref={(el) => {
+                cells.current[i] = el;
+              }}
               type="button"
               aria-label={`${i + 1}번 구멍${h.kind === "sheep" ? ", 솜이" : h.kind === "cloud" ? ", 먹구름" : ""}`}
               onPointerDown={(e) => {
@@ -108,6 +131,22 @@ export function WhackGame({ failedTries, onFinish }: GameProps) {
             </button>
           );
         })}
+        {stand && (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute z-10 transition-[left,top] duration-150 ease-out motion-reduce:transition-none"
+            style={{ left: stand.l, top: stand.t, height: stand.h, transform: "translate(-50%, -100%)" }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              key={hopKey}
+              src={`/game/guides/${member}-cut.webp`}
+              alt=""
+              draggable={false}
+              className="h-full w-auto drop-shadow-lg motion-safe:animate-[village-bob_0.3s_ease-out]"
+            />
+          </div>
+        )}
       </div>
       {phase !== "play" && <ResultBanner outcome={phase} />}
     </div>

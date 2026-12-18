@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { SKIP_AFTER_FAILS } from "@/lib/game/rng";
 
+import { useMember } from "../game/use-member";
 import { Pager } from "../pager";
 import { GuideFace } from "./guide-art";
 import type { FortuneResult } from "../fortune/types";
@@ -47,6 +48,8 @@ type CardGameProps = {
  * the game can be started again at once, it gets a bit easier, and after a few misses the card can just be taken.
  */
 export function CardGame({ card, building, result, collected, onCollect }: CardGameProps) {
+  const [storedMember] = useMember();
+  const member = storedMember ?? "may";
   const [phase, setPhase] = useState<Phase>(collected ? "view" : "intro");
   const [fails, setFails] = useState(0);
   const [round, setRound] = useState(0);
@@ -105,7 +108,7 @@ export function CardGame({ card, building, result, collected, onCollect }: CardG
 
         {phase === "play" && (
           <div className="flex w-full flex-col items-center gap-2">
-            <GameSwitch key={round} id={game.id} failedTries={fails} onFinish={finish} />
+            <GameSwitch key={round} id={game.id} member={member} failedTries={fails} onFinish={finish} />
           </div>
         )}
 
