@@ -213,6 +213,11 @@ function buildBridge(b: (typeof BRIDGES)[number]): THREE.Group {
   return g;
 }
 
+/** Seconds standing still before it greets the viewer, how long it waves, and when it sits down. */
+const GREET_AFTER = 1.6;
+const GREET_FOR = 2.4;
+const SIT_AFTER = 7;
+
 /** A third-person overworld: walk, jump, look around, cross streams and visit castles. */
 export function World3DView({ visited, onEnter, names, paused = false, member, onMemberChange }: Props) {
   const nameOf = (c: { id: string; name: string }) => names?.[c.id] ?? c.name;
@@ -549,7 +554,7 @@ export function World3DView({ visited, onEnter, names, paused = false, member, o
     const move = (e: PointerEvent) => {
       if (dragId !== e.pointerId) return;
       yaw -= (e.clientX - lastX) * 0.006;
-      pitch = Math.min(1.1, Math.max(0.05, pitch + (e.clientY - lastY) * 0.005));
+      pitch = Math.min(1.45, Math.max(-0.9, pitch + (e.clientY - lastY) * 0.005));
       lastX = e.clientX;
       lastY = e.clientY;
     };
@@ -573,6 +578,12 @@ export function World3DView({ visited, onEnter, names, paused = false, member, o
         enterRef.current();
         return;
       }
+      if (k === "c") {
+        e.preventDefault();
+        sitHeld = !sitHeld;
+        idleFor = sitHeld ? SIT_AFTER : 0;
+        return;
+      }
       if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(k)) e.preventDefault();
       keys.add(k);
     };
@@ -594,6 +605,9 @@ export function World3DView({ visited, onEnter, names, paused = false, member, o
     let splashUntil = 0;
     let stepClock = 0;
     let wasGrounded = true;
+    // Seconds without any input: it turns to the viewer and waves, then sits down. C sits or stands at once.
+    let idleFor = 0;
+    let sitHeld = false;
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
       const dt = Math.min(0.05, (now - last) / 1000);
@@ -626,14 +640,33 @@ export function World3DView({ visited, onEnter, names, paused = false, member, o
 
       // The figure follows the chosen member, turns to face where it walks and keeps its shadow on the floor.
       sheep.setMember(memberRef.current);
-      sheep.animate(dt, { speed: walker.moving && walker.grounded ? moveAmount : 0, air: !walker.grounded, accessory: walker.grounded ? "none" : "umbrella" });
+      // Any input, jump or fall puts it back on its feet; standing still it greets the viewer and later sits.
+      const busy = walker.moving || !walker.grounded || jump || keys.size > 0;
+      if (busy) {
+        idleFor = 0;
+        sitHeld = false;
+      } else idleFor += dt;
+      const sit = sitHeld || idleFor >= SIT_AFTER;
+      const greet = idleFor >= GREET_AFTER && idleFor < GREET_AFTER + GREET_FOR;
+      sheep.animate(dt, {
+        speed: walker.moving && walker.grounded ? moveAmount : 0,
+        air: !walker.grounded,
+        accessory: walker.grounded ? "none" : "umbrella",
+        vy: walker.vy,
+        sit,
+        greet,
+      });
       if (right > 0.2) sheep.setFlip(1);
       else if (right < -0.2) sheep.setFlip(-1);
       sheep.setDrop(Math.max(0, walker.y - standingHeight(walker.x, walker.z, walker.y)));
       sheep.group.position.set(walker.x, walker.y, walker.z);
-      let dy = walker.yaw - sheep.group.rotation.y;
-      dy = Math.atan2(Math.sin(dy), Math.cos(dy));
-      if (walker.moving) sheep.group.rotation.y += dy * Math.min(1, dt * 10);
+      // Walking, it faces where it goes. Standing around, it turns to look at the viewer (the camera yaw is the direction to it).
+      const wantYaw = walker.moving ? walker.yaw : idleFor >= GREET_AFTER ? yaw : null;
+      if (wantYaw !== null) {
+        let dy = wantYaw - sheep.group.rotation.y;
+        dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+        sheep.group.rotation.y += dy * Math.min(1, dt * (walker.moving ? 10 : 4));
+      }
       const swing = walker.moving && walker.grounded ? Math.sin(t * 14) * 0.7 : walker.grounded ? 0 : 0.5;
       sheep.legs.forEach((l, i) => (l.rotation.x = i % 3 === 0 ? swing : -swing));
       const stretch = walker.grounded ? 1 : 1.12;
@@ -646,7 +679,9 @@ export function World3DView({ visited, onEnter, names, paused = false, member, o
       const tz = walker.z;
       const cx = tx + Math.sin(yaw) * Math.cos(pitch) * dist;
       const cz = tz + Math.cos(yaw) * Math.cos(pitch) * dist;
-      const cy = Math.max(ty + Math.sin(pitch) * dist, groundHeight(cx, cz) + 1.2);
+      // Above the horizon the camera stays over the ground; tipped below it, it may go under and look up at the figure and the sky.
+      const floorOffset = pitch >= 0 ? 1.2 : 1.2 + pitch * 14;
+      const cy = Math.max(ty + Math.sin(pitch) * dist, groundHeight(cx, cz) + floorOffset);
       camera.position.lerp(new THREE.Vector3(cx, cy, cz), Math.min(1, dt * 12));
       camera.lookAt(tx, ty, tz);
       sun.position.set(tx + 40, ty + 60, tz + 25);

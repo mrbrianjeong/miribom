@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
+import { applyDesign } from "./member-design";
 import { PUP_ASPECT, PUP_SCALE, type PuppetState, createPuppet } from "./puppet";
 
 export type MemberId = "woni" | "liv" | "minami" | "may" | "zena";
@@ -23,6 +24,16 @@ const UMBRELLA: Record<MemberId, number> = {
   minami: 0x8fb8f0,
   may: 0xf6cf63,
   zena: 0xc3a3ef,
+};
+
+/** What the world tells the figure each frame, on top of the cut-out's own state. */
+export type MemberMotion = PuppetState & {
+  /** Vertical speed in world units per second: positive while rising, negative while falling. */
+  vy?: number;
+  /** Sit down on the ground. */
+  sit?: boolean;
+  /** Wave at the viewer. */
+  greet?: boolean;
 };
 
 type Loaded = { scene: THREE.Object3D; clips: THREE.AnimationClip[] };
@@ -91,9 +102,13 @@ export function buildMember(id: MemberId) {
   let current = id;
   let model: THREE.Object3D | null = null;
   let mixer: THREE.AnimationMixer | null = null;
-  let actions: { idle?: THREE.AnimationAction; walk?: THREE.AnimationAction; run?: THREE.AnimationAction } = {};
+  type Name = "idle" | "walk" | "run" | "sit" | "wave";
+  let actions: Partial<Record<Name, THREE.AnimationAction>> = {};
   let speedSmooth = 0;
   let airSmooth = 0;
+  let sitSmooth = 0;
+  let waveSmooth = 0;
+  let pitchSmooth = 0;
   let phase = 0;
   let t = 0;
   let disposed = false;
@@ -111,6 +126,8 @@ export function buildMember(id: MemberId) {
             o.castShadow = true;
           }
         });
+        // Rescene look: the member's colours, drawn face and ornaments on top of the same moving body.
+        applyDesign(m, who);
         // Fit the model to the character height with its feet on the ground.
         const box = new THREE.Box3().setFromObject(m);
         const size = box.getSize(new THREE.Vector3());
@@ -125,7 +142,7 @@ export function buildMember(id: MemberId) {
         mixer = new THREE.AnimationMixer(m);
         const clip = (name: string) => clips.find((c) => c.name === name);
         actions = {};
-        for (const name of ["idle", "walk", "run"] as const) {
+        for (const name of ["idle", "walk", "run", "sit", "wave"] as const) {
           const c = clip(name);
           if (!c) continue;
           const a = mixer.clipAction(c);
@@ -161,10 +178,13 @@ export function buildMember(id: MemberId) {
      * Moves the figure one step. `speed` is 0 standing still to 1 at full speed: below about half it
      * walks, above that it runs. In the air it opens an umbrella.
      */
-    animate(dt: number, state: PuppetState) {
+    animate(dt: number, state: MemberMotion) {
       t += dt;
-      speedSmooth = smooth(speedSmooth, state.air ? 0 : state.speed, 10, dt);
+      const sitting = !!state.sit && !state.air && state.speed < 0.05;
+      speedSmooth = smooth(speedSmooth, state.air || sitting ? 0 : state.speed, 10, dt);
       airSmooth = smooth(airSmooth, state.air ? 1 : 0, 12, dt);
+      sitSmooth = smooth(sitSmooth, sitting ? 1 : 0, 6, dt);
+      waveSmooth = smooth(waveSmooth, state.greet && !sitting && !state.air && speedSmooth < 0.1 ? 1 : 0, 8, dt);
       umbrella.group.visible = state.accessory === "umbrella" && airSmooth > 0.3;
 
       if (!model || !mixer) {
@@ -175,9 +195,13 @@ export function buildMember(id: MemberId) {
       const s = speedSmooth;
       const walkW = s < 0.5 ? s * 2 : 2 - s * 2;
       const runW = s < 0.5 ? 0 : (s - 0.5) * 2;
-      actions.idle?.setEffectiveWeight(Math.max(0, 1 - s * 2));
-      actions.walk?.setEffectiveWeight(Math.max(0, walkW));
-      actions.run?.setEffectiveWeight(Math.max(0, runW));
+      // Sitting and waving take over from the moving clips; the rest share what is left.
+      const rest = Math.max(0, 1 - sitSmooth - waveSmooth);
+      actions.idle?.setEffectiveWeight(Math.max(0, 1 - s * 2) * rest);
+      actions.walk?.setEffectiveWeight(Math.max(0, walkW) * rest);
+      actions.run?.setEffectiveWeight(Math.max(0, runW) * rest);
+      actions.sit?.setEffectiveWeight(sitSmooth);
+      actions.wave?.setEffectiveWeight(waveSmooth);
       // Faster legs at higher speed, so feet do not slide.
       const rate = 0.9 + s * 1.1;
       if (actions.walk) actions.walk.timeScale = rate;
@@ -186,7 +210,13 @@ export function buildMember(id: MemberId) {
 
       // Lean into the stride, sway with each step and breathe while standing.
       phase += dt * (4 + s * 10);
-      pose.rotation.x = smooth(pose.rotation.x, s * 0.16 - airSmooth * 0.08, 8, dt);
+      // Jumping, the head tips back toward the sky while rising and forward toward the ground while falling.
+      const vy = state.vy ?? 0;
+      const airPitch = airSmooth * (vy > 0.5 ? -0.34 : vy < -0.5 ? 0.14 : -0.05);
+      pitchSmooth = smooth(pitchSmooth, s * 0.16 + airPitch, 9, dt);
+      pose.rotation.x = pitchSmooth;
+      // Seated, the hips come down onto the ground.
+      pose.position.y = -sitSmooth * CHAR_UNITS * 0.17;
       pose.rotation.z = Math.sin(phase) * 0.05 * s;
       const breathe = 1 + Math.sin(t * 2.4) * 0.015 * (1 - s);
       pose.scale.set(1, breathe, 1);
