@@ -22,6 +22,8 @@ import type { FloorId } from "@/lib/quest/types";
 import { buildRoom, type RoomHandle } from "./castle-rooms";
 
 const VIEW_KEY = "miribom.quest.view";
+/** The hotspot the player left through, so coming back from a mission stands in front of it. */
+const RETURN_KEY = "miribom.castle.return";
 
 export type CastleWalkProps = {
   floor: FloorId;
@@ -158,14 +160,31 @@ export function CastleWalk({ floor, locked, done, reducedMotion, onMission, onFl
       const cx = (cols(l.map) * TILE) / 2;
       const cz = (l.map.length * TILE) / 2;
       let p = slotPos(l.slots.spawn);
-      if (from !== null) {
+      let faceYaw: number | null = null;
+      let back: string | null = null;
+      try {
+        back = window.sessionStorage.getItem(RETURN_KEY);
+        window.sessionStorage.removeItem(RETURN_KEY);
+      } catch {
+        back = null;
+      }
+      const returned = from === null ? hotRef.current.find((h) => h.id === back) : undefined;
+      if (returned) {
+        // Stand 1.6 m from the object, on the room-center side, looking at it.
+        const a = Math.atan2(cx - returned.x, cz - returned.z);
+        const cand = { x: returned.x + Math.sin(a) * 1.6, z: returned.z + Math.cos(a) * 1.6 };
+        if (!blocked(l.map, cand.x, cand.z)) {
+          p = cand;
+          faceYaw = dirTo(cand.x, cand.z, returned.x, returned.z);
+        }
+      } else if (from !== null) {
         const s = slotPos(from < f ? l.slots.down : l.slots.up);
         // Step one meter toward the room center so the player does not stand on the stairs.
         const a = Math.atan2(cx - s.x, cz - s.z);
         const cand = { x: s.x + Math.sin(a) * 1.1, z: s.z + Math.cos(a) * 1.1 };
         p = blocked(l.map, cand.x, cand.z) ? s : cand;
       }
-      walk = initWalk(p.x, p.z, from === null ? l.slots.spawn.yaw : dirTo(p.x, p.z, cx, cz));
+      walk = initWalk(p.x, p.z, faceYaw ?? (from === null ? l.slots.spawn.yaw : dirTo(p.x, p.z, cx, cz)));
       lastYaw = walk.yaw;
       snap = null;
       engine.current = { loadFloor, room };
@@ -201,6 +220,11 @@ export function CastleWalk({ floor, locked, done, reducedMotion, onMission, onFl
         window.clearTimeout(speechTimer);
         speechTimer = window.setTimeout(() => setSpeech(null), 5000);
       } else if (h.kind === "mission" || h.kind === "bonus") {
+        try {
+          window.sessionStorage.setItem(RETURN_KEY, h.id);
+        } catch {
+          // Without storage the player simply returns to the floor's start.
+        }
         p.onMission(h.id.split(":")[1]);
       } else if (h.kind === "stairs-up" || h.kind === "door") {
         if (p.locked.has(h.id)) {
@@ -251,7 +275,11 @@ export function CastleWalk({ floor, locked, done, reducedMotion, onMission, onFl
       } else if (!look) {
         look = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), acc: 0 };
       } else return;
-      el.setPointerCapture(e.pointerId);
+      try {
+        el.setPointerCapture(e.pointerId);
+      } catch {
+        // The pointer may already be gone (fast taps); the drag still works without capture.
+      }
     };
     const onMove = (e: PointerEvent) => {
       if (e.pointerId === stickId) {

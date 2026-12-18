@@ -9,3 +9,4 @@
 - [interpretation-content](interpretation-content.md) — Read when writing, generating, reviewing, or sourcing fortune interpretation text.
 - [fortune-subject-data](fortune-subject-data.md) — Read when storing, logging, or displaying the birth data of the user or of people they look up.
 - [typography](typography.md) — Read when choosing fonts, changing font loading, or styling text on any screen.
+- [first-person-3d](first-person-3d.md) — Read when changing the castle first-person view, adding 3D scenes, or asking why three.js is lazy-loaded.
