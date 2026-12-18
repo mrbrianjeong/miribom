@@ -5,6 +5,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { randomRng } from "@/lib/game/rng";
 import { HOLES, initWhack, stepWhack, timeLeft, whackHit, whackTarget, type WhackState } from "@/lib/game/whack";
 
+import { PUP_SCALE } from "./puppet";
+import { PuppetView } from "./puppet-view";
 import { Hud, Pill, ResultBanner } from "./game-overlay";
 import type { GameProps } from "./types";
 
@@ -19,7 +21,7 @@ export function WhackGame({ failedTries, onFinish, member }: GameProps) {
   const [stand, setStand] = useState<{ l: number; t: number; h: number } | null>(null);
   const measure = useCallback(() => {
     const c = cells.current[at.current];
-    if (c) setStand({ l: c.offsetLeft + c.offsetWidth * 0.3, t: c.offsetTop + c.offsetHeight * 0.98, h: c.offsetHeight * 0.62 });
+    if (c) setStand({ l: c.offsetLeft + c.offsetWidth * 0.3, t: c.offsetTop + c.offsetHeight * 0.98, h: c.offsetHeight * 0.62 * PUP_SCALE });
   }, []);
   useEffect(() => {
     const g = gridRef.current;
@@ -137,14 +139,7 @@ export function WhackGame({ failedTries, onFinish, member }: GameProps) {
             className="pointer-events-none absolute z-10 transition-[left,top] duration-150 ease-out motion-reduce:transition-none"
             style={{ left: stand.l, top: stand.t, height: stand.h, transform: "translate(-50%, -100%)" }}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              key={hopKey}
-              src={`/game/guides/${member}-cut.webp`}
-              alt=""
-              draggable={false}
-              className="h-full w-auto drop-shadow-lg motion-safe:animate-[village-bob_0.3s_ease-out]"
-            />
+            <PuppetView member={member} hopKey={hopKey} className="h-full w-auto drop-shadow-lg" />
           </div>
         )}
       </div>

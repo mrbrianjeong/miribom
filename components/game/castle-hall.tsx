@@ -521,6 +521,7 @@ export function CastleHall({ name, blurb, hue, guideFile, member, cards, onOpenC
 
       sheep.group.position.set(walker.x, walker.y, walker.z);
       sheep.setMember(memberRef.current);
+      sheep.animate(dt, { speed: walker.moving && walker.grounded ? 1 : 0, air: !walker.grounded, accessory: walker.grounded ? "none" : "umbrella" });
       if (right > 0.2) sheep.setFlip(1);
       else if (right < -0.2) sheep.setFlip(-1);
       sheep.setDrop(walker.y);

@@ -1,5 +1,7 @@
 import * as THREE from "three";
 
+import { PUP_ASPECT, PUP_SCALE, type PuppetState, createPuppet } from "./puppet";
+
 export type MemberId = "woni" | "liv" | "minami" | "may" | "zena";
 export const MEMBER_IDS: readonly MemberId[] = ["woni", "liv", "minami", "may", "zena"];
 export const MEMBER_NAMES: Record<MemberId, string> = { woni: "원이", liv: "리브", minami: "미나미", may: "메이", zena: "제나" };
@@ -7,26 +9,19 @@ export const MEMBER_STORAGE_KEY = "miribom:member";
 
 export const isMemberId = (v: unknown): v is MemberId => typeof v === "string" && (MEMBER_IDS as readonly string[]).includes(v);
 
-const W = 3.1;
-const H = (185 / 130) * W;
-const cache = new Map<MemberId, THREE.Texture>();
-const loader = new THREE.TextureLoader();
+/** Character height in world units; the canvas is taller to leave room for an umbrella or balloons. */
+const CHAR_UNITS = (185 / 130) * 3.1;
+const H = CHAR_UNITS * PUP_SCALE;
+const W = H * PUP_ASPECT;
 
-function textureOf(id: MemberId): THREE.Texture {
-  let t = cache.get(id);
-  if (!t) {
-    t = loader.load(`/game/guides/${id}-cut.webp`);
-    t.colorSpace = THREE.SRGBColorSpace;
-    cache.set(id, t);
-  }
-  return t;
-}
-
-/** The chosen member as an upright cut-out standing in the 3D scene, with a ground shadow. */
+/** The chosen member as an upright, animated cut-out standing in the 3D scene, with a ground shadow. */
 export function buildMember(id: MemberId) {
   const group = new THREE.Group();
   const body = new THREE.Group();
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: textureOf(id), alphaTest: 0.4, transparent: false }));
+  const puppet = createPuppet(id);
+  const texture = new THREE.CanvasTexture(puppet.canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, alphaTest: 0.4, transparent: false }));
   sprite.center.set(0.5, 0.02);
   sprite.scale.set(W, H, 1);
   body.add(sprite);
@@ -50,8 +45,12 @@ export function buildMember(id: MemberId) {
     setMember(next: MemberId) {
       if (next === current) return;
       current = next;
-      (sprite.material as THREE.SpriteMaterial).map = textureOf(next);
-      sprite.material.needsUpdate = true;
+      puppet.setMember(next);
+    },
+    /** Moves the figure one step: walking legs, flowing hair, umbrella or balloons. */
+    animate(dt: number, state: PuppetState) {
+      puppet.update(dt, state);
+      texture.needsUpdate = true;
     },
     /** 1 faces right on screen, -1 left. */
     setFlip(dir: 1 | -1) {

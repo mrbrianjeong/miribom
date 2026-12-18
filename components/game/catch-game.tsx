@@ -6,6 +6,7 @@ import { BASKET_W, BASKET_Y, CATCH_H, catchTarget, initCatch, stepCatch, type Ca
 import { randomRng } from "@/lib/game/rng";
 
 import { CanvasLoop, useImages } from "./canvas-loop";
+import { type Puppet, createPuppet, drawPuppet } from "./puppet";
 import { Hud, Pill, ResultBanner, StartHint } from "./game-overlay";
 import type { GameProps } from "./types";
 
@@ -20,7 +21,8 @@ const GEM_COLORS: [string, string, string][] = [
 const IMAGES =["gem_wood", "gem_fire", "gem_earth", "gem_metal", "gem_water"].map((n) => `/game/sprites/${n}.webp`).concat("/game/scenes/room-observatory.webp");
 
 export function CatchGame({ failedTries, onFinish, member }: GameProps) {
-  const images = useImages([...IMAGES, `/game/guides/${member}-cut.webp`]);
+  const images = useImages(IMAGES);
+  const puppet = useRef<Puppet | null>(null);
   const jumpQueued = useRef(false);
   const facing = useRef<1 | -1>(1);
   const sim = useRef(initCatch(60));
@@ -166,7 +168,7 @@ export function CatchGame({ failedTries, onFinish, member }: GameProps) {
     }
 
     // The member runs under the gems and hops to meet them; the basket rides on the head.
-    const who = images.current[6];
+    puppet.current ??= createPuppet(member);
     const moving = input.current.dir !== 0 || (input.current.targetX !== null && Math.abs(input.current.targetX - s.x) > 1.2);
     if (input.current.dir !== 0) facing.current = input.current.dir;
     else if (input.current.targetX !== null && Math.abs(input.current.targetX - s.x) > 1.2) facing.current = input.current.targetX > s.x ? 1 : -1;
@@ -176,17 +178,12 @@ export function CatchGame({ failedTries, onFinish, member }: GameProps) {
     ctx.beginPath();
     ctx.ellipse(s.x * k, 99.4 * k, (6 / (1 + s.lift * 0.04)) * k, 1.3 * k, 0, 0, Math.PI * 2);
     ctx.fill();
-    if (who) {
-      const ph = 25 * k;
-      const pw = ph * (130 / 185);
-      const squash = s.lift > 0 ? 1.06 : 1;
-      ctx.save();
-      ctx.translate(s.x * k, feetY);
-      ctx.scale(facing.current * (2 - squash), squash);
-      ctx.rotate(moving ? Math.sin(t * 16) * 0.05 : 0);
-      ctx.drawImage(who, -pw / 2, -ph, pw, ph);
-      ctx.restore();
-    }
+    puppet.current.update(dt, { speed: moving ? 1 : 0, air: s.lift > 0, accessory: "none" });
+    ctx.save();
+    ctx.translate(s.x * k, 0);
+    ctx.scale(facing.current, 1);
+    drawPuppet(ctx, puppet.current, 0, feetY, 25 * k);
+    ctx.restore();
 
     // Woven basket.
     const bx = s.x * k;

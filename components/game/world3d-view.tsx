@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 
+import { PuppetView } from "./puppet-view";
 import { buildMember, MEMBER_IDS, MEMBER_NAMES, type MemberId } from "./member";
 import {
   BRIDGES,
@@ -617,6 +618,7 @@ export function World3DView({ visited, onEnter, paused = false, member, onMember
 
       // Cut-out pose: follows the chosen member, turns toward the side you walk to and keeps its shadow on the floor.
       sheep.setMember(memberRef.current);
+      sheep.animate(dt, { speed: walker.moving && walker.grounded ? 1 : 0, air: !walker.grounded, accessory: walker.grounded ? "none" : "umbrella" });
       if (right > 0.2) sheep.setFlip(1);
       else if (right < -0.2) sheep.setFlip(-1);
       sheep.setDrop(Math.max(0, walker.y - standingHeight(walker.x, walker.z, walker.y)));
@@ -851,8 +853,7 @@ export function World3DView({ visited, onEnter, paused = false, member, onMember
                   aria-label={`${MEMBER_NAMES[id]} 고르기`}
                   className={`flex w-full flex-col items-center gap-1 rounded-2xl bg-white/90 p-1.5 shadow ring-2 transition active:scale-95 ${member === id ? "ring-village-gold" : "ring-transparent"}`}
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={`/game/guides/${id}-cut.webp`} alt="" className="h-24 w-auto" />
+                  <PuppetView member={id} walking className="h-40 w-auto" />
                   <span className="text-xs font-bold text-village-plum">{MEMBER_NAMES[id]}</span>
                 </button>
               </li>
