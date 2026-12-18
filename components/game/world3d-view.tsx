@@ -594,6 +594,7 @@ export function World3DView({ visited, onEnter, names, paused = false, member, o
     let splashUntil = 0;
     let stepClock = 0;
     let wasGrounded = true;
+    let faceDir: 1 | -1 = 1;
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
       const dt = Math.min(0.05, (now - last) / 1000);
@@ -623,9 +624,17 @@ export function World3DView({ visited, onEnter, names, paused = false, member, o
 
       // Cut-out pose: follows the chosen member, turns toward the side you walk to and keeps its shadow on the floor.
       sheep.setMember(memberRef.current);
-      sheep.animate(dt, { speed: walker.moving && walker.grounded ? 1 : 0, air: !walker.grounded, accessory: walker.grounded ? "none" : "umbrella" });
-      if (right > 0.2) sheep.setFlip(1);
-      else if (right < -0.2) sheep.setFlip(-1);
+      if (right > 0.2) faceDir = 1;
+      else if (right < -0.2) faceDir = -1;
+      // dirX is drawn into the picture, which the sprite then mirrors when it faces left: undo that so the lean follows the walk.
+      sheep.animate(dt, {
+        speed: walker.moving && walker.grounded ? 1 : 0,
+        air: !walker.grounded,
+        accessory: walker.grounded ? "none" : "umbrella",
+        dirX: Math.max(-1, Math.min(1, right)) * faceDir,
+        dirZ: -Math.max(-1, Math.min(1, up)),
+      });
+      sheep.setFlip(faceDir);
       sheep.setDrop(Math.max(0, walker.y - standingHeight(walker.x, walker.z, walker.y)));
       sheep.group.position.set(walker.x, walker.y, walker.z);
       let dy = walker.yaw - sheep.group.rotation.y;
