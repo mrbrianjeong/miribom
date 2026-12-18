@@ -12,6 +12,8 @@ export const MC = {
   flatRate: 2 / 1.2,
   airtime: 0.55,
   jumpCooldown: 0.2,
+  /** 구멍도 없는데 뛴 점프(헛점프)는 착지 뒤 이만큼 다시 못 뛴다. 연타로 구멍을 통째로 날아 넘는 것을 막는다. */
+  wildRecovery: 0.55,
   /** 체공 거리 여유. 구멍 길이는 속도 x 체공 x 이 값 이하로 설계한다. */
   jumpMargin: 0.85,
   /** 점프 입력 버퍼. 구멍 직전 이 시간 안에 누르면 알맞은 때에 도약시킨다. */
@@ -361,6 +363,8 @@ export type CartState = {
   tilt: number;
   air: number;
   cooldown: number;
+  /** 지금 체공이 구멍과 상관없는 헛점프인가. */
+  wild: boolean;
   buffer: number;
   /** 구멍 앞에서 알맞은 순간을 기다리는 도약(남은 지연). */
   pending: number | null;
@@ -397,6 +401,7 @@ export function initState(layout: Layout, cfg: MineConfig, fromCheckpoint = 0): 
     tilt: 0,
     air: 0,
     cooldown: 0,
+    wild: false,
     buffer: 0,
     pending: null,
     gapTime: 0,
@@ -451,8 +456,9 @@ function damage(s: CartState, key: string, kind: "fall" | "tilt-hit" | "stall") 
   return true;
 }
 
-function takeOff(s: CartState) {
+function takeOff(s: CartState, wild = false) {
   s.air = MC.airtime;
+  s.wild = wild;
   s.buffer = 0;
   s.pending = null;
   s.stats.jumps += 1;
@@ -482,6 +488,12 @@ export function step(layout: Layout, cfg: MineConfig, prev: CartState, input: Mi
   s.cooldown = Math.max(0, s.cooldown - dt);
   s.buffer = Math.max(0, s.buffer - dt);
   s.invuln = Math.max(0, s.invuln - dt);
+  // 착지한 바로 그 단계에 쿨다운을 건다. 늦게 걸면 같은 단계의 점프 판정이 먼저 지나가서 쉬지 않고 연속으로 뛸 수 있다.
+  const landed = wasAir && s.air <= 0;
+  if (landed) {
+    s.cooldown = s.wild && !cfg.easy ? Math.max(MC.jumpCooldown, MC.wildRecovery - 0.05 * cfg.failures) : MC.jumpCooldown;
+    s.wild = false;
+  }
 
   let terrain = terrainAt(layout, s.x, s.choices);
   const onHill = (terrain.slope > 0) && s.air <= 0;
@@ -502,7 +514,8 @@ export function step(layout: Layout, cfg: MineConfig, prev: CartState, input: Mi
 
   // 4) 점프: 구멍이 가까우면 알맞은 순간까지 기다렸다 도약하고, 아니면 바로 뜬다
   const gap = nextJumpGap(layout, s.x, s.choices, s.v * (MC.bufferWindow + 0.1));
-  const ready = s.air <= 0 && s.cooldown <= 0 && s.pending === null;
+  // 쉬운 모드의 자동 점프는 쿨다운에 막히지 않는다: 구멍 앞에서 놓치지 않게 한다.
+  const ready = s.air <= 0 && (s.cooldown <= 0 || (cfg.autoJump && gap !== null)) && s.pending === null;
   const wantJump = s.buffer > 0 || (cfg.autoJump && gap !== null);
   if (ready && wantJump && !onHill) {
     if (gap && gap.start - s.x >= 0) {
@@ -515,10 +528,10 @@ export function step(layout: Layout, cfg: MineConfig, prev: CartState, input: Mi
         s.pending = Math.max(0, timeToGap - centred);
         s.buffer = 0;
       } else {
-        takeOff(s);
+        takeOff(s, true);
       }
     } else {
-      takeOff(s);
+      takeOff(s, true);
     }
   }
   if (s.pending !== null) {
@@ -609,8 +622,7 @@ export function step(layout: Layout, cfg: MineConfig, prev: CartState, input: Mi
     s.wheelGrace = 0;
   }
 
-  if (wasAir && s.air <= 0) {
-    s.cooldown = MC.jumpCooldown;
+  if (landed) {
     s.events.push({ type: "land", clean: s.invuln <= 0 });
   }
 
